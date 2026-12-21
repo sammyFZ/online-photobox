@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Colors — Sakura 16-Bit Arcade (DESIGN.md v1.3) */
+  --color-primary: #d41e6c;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #b8155b;
+  --color-primary-container: #ff9ec4;
+  --color-on-primary-container: #2a121f;
+
+  --color-secondary: #ffe066;
+  --color-on-secondary: #2a121f;
+
+  --color-tertiary: #137a4b;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #b9f6d8;
+
+  --color-neutral: #fff5f8;
+  --color-surface: #fff5f8;
+  --color-surface-elevated: #ffffff;
+  --color-surface-tinted: #ffe4ee;
+  --color-surface-chrome: #ffd1e3;
+
+  --color-on-surface: #2a121f;
+  --color-on-surface-muted: #6e4257;
+
+  --color-border-strong: #2a121f;
+  --color-border-subtle: #f2b6ce;
+  --color-shadow-pixel: #2a121f;
+  --color-shadow-pink: #f08bb4;
+
+  --color-error: #d92638;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffe0e4;
+
+  /* Typography */
+  --font-headline: var(--font-silkscreen), "Courier New", monospace;
+  --font-body: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+
+  /* Sharp Pixel Radii */
+  --radius-none: 0px;
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-full: 0px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    outline: 2px dashed var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Utilitas Latar Pixel */
+.bg-pixel-dots {
+  background-color: #fff5f8;
+  background-image: radial-gradient(#f2b6ce 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+.bg-pixel-checker {
+  background-color: #ffe4ee;
+  background-image:
+    linear-gradient(45deg, #ffd1e3 25%, transparent 25%),
+    linear-gradient(-45deg, #ffd1e3 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ffd1e3 75%),
+    linear-gradient(-45deg, transparent 75%, #ffd1e3 75%);
+  background-size: 24px 24px;
+  background-position:
+    0 0,
+    0 12px,
+    12px -12px,
+    -12px 0;
+}
+
+/* Utilitas Bayangan Keras Pixel (Tanpa Blur) */
+.shadow-pixel-sm {
+  box-shadow: 3px 3px 0px #2a121f;
+}
+
+.shadow-pixel-md {
+  box-shadow: 4px 4px 0px #2a121f;
+}
+
+.shadow-pixel-lg {
+  box-shadow: 6px 6px 0px #2a121f;
+}
+
+.shadow-pixel-pink {
+  box-shadow: 4px 4px 0px #f08bb4;
+}
+
+/* Tombol Arcade Taktil */
+.btn-arcade {
+  border-radius: 0px;
+  border: 2px solid #2a121f;
+  min-height: 44px;
+  cursor: pointer;
+  transition:
+    transform 80ms steps(2, end),
+    box-shadow 80ms steps(2, end),
+    background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-arcade:hover:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #2a121f;
+}
+
+.btn-arcade:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #2a121f;
+}
+
+.btn-arcade:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-arcade {
+    transition: none;
+  }
+
+  .btn-arcade:hover:not(:disabled),
+  .btn-arcade:active:not(:disabled) {
+    transform: none;
+  }
+}
