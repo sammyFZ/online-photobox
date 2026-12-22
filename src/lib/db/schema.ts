@@ -87,6 +87,12 @@ export const rooms = pgTable(
     index("idx_rooms_code").on(table.code),
     index("idx_rooms_expires_at").on(table.expiresAt),
     index("idx_rooms_status").on(table.status),
+    index("idx_rooms_host_user_id")
+      .on(table.hostUserId)
+      .where(sql`${table.hostUserId} IS NOT NULL`),
+    index("idx_rooms_guest_user_id")
+      .on(table.guestUserId)
+      .where(sql`${table.guestUserId} IS NOT NULL`),
     check("chk_rooms_code_format", sql`${table.code} ~ '^SNAP-[A-Z2-9]{4}$'`),
     check("chk_rooms_mode", sql`${table.mode} IN ('solo', 'duo')`),
     check(
