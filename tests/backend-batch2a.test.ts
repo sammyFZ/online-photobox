@@ -40,15 +40,21 @@ vi.mock("@/lib/storage", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/db", () => ({
-  db: {
+vi.mock("@/lib/db", () => {
+  const dbApi = {
     select: dbMocks.select,
     insert: dbMocks.insert,
     update: dbMocks.update,
     delete: dbMocks.delete,
     execute: dbMocks.execute,
-  },
-}));
+  };
+  return {
+    db: {
+      ...dbApi,
+      transaction: async <T>(cb: (tx: typeof dbApi) => Promise<T>) => cb(dbApi),
+    },
+  };
+});
 
 import { GET as cronCleanupHandler } from "@/app/api/cron/cleanup/route";
 import { GET as historyHandler } from "@/app/api/history/route";
@@ -202,6 +208,7 @@ describe("Batch 2A API route handlers", () => {
       ok: true,
       missing: [],
       oversized: [],
+      invalidType: [],
     });
     storageMocks.deleteStorageObjects.mockResolvedValue(3);
   });
@@ -278,6 +285,7 @@ describe("Batch 2A API route handlers", () => {
       ok: false,
       missing: ["live-strip.gif"],
       oversized: [],
+      invalidType: [],
     });
 
     const incompleteRes = await completeSessionHandler(
@@ -427,7 +435,7 @@ describe("Batch 2A API route handlers", () => {
           { id: "p-1", sessionId: SESSION_ID, userId: null, guestToken: HOST_TOKEN, role: "host" },
         ]),
       );
-    dbMocks.update.mockReturnValueOnce(makeQueryChain([]));
+    dbMocks.update.mockReturnValueOnce(makeQueryChain([{ id: "p-1" }]));
 
     const okRes = await claimSessionHandler(
       new NextRequest(`http://localhost:3000/api/sessions/${SESSION_ID}/claim`, {

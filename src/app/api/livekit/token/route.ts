@@ -119,7 +119,8 @@ export async function POST(request: NextRequest) {
       identity,
       role,
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/livekit/token error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal menerbitkan token LiveKit.",

@@ -80,7 +80,8 @@ export async function GET(request: NextRequest) {
       deletedRateLimits: Number(parsedResult.deleted_rate_limits ?? 0),
       executedAt: new Date().toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] GET /api/cron/cleanup error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal menjalankan pembersihan terjadwal.",

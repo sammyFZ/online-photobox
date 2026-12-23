@@ -62,7 +62,8 @@ export async function GET(request: NextRequest, context: ShortLinkContext) {
     }
 
     return new NextResponse(GONE_MESSAGE, { status: 410 });
-  } catch {
+  } catch (err) {
+    console.error("[Route] GET /r/[code] error:", err);
     return new NextResponse("Terjadi kesalahan saat membuka tautan.", {
       status: 500,
     });

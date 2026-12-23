@@ -1,12 +1,12 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { loadUserProfile } from "@/lib/api/auth";
 import { formatZodError, getAppBaseUrl } from "@/lib/api/request";
 import { apiError, apiOk } from "@/lib/api/response";
 import { computeRemainingDays } from "@/lib/api/sessions";
 import type {
   HistoryResponseData,
   HistorySessionItem,
-  UserProfile,
 } from "@/lib/api/types";
 import type { FrameStyleId } from "@/lib/canvas/frame-styles";
 import type { GridCols, GridRows } from "@/lib/canvas/grid-layout";
@@ -15,20 +15,11 @@ import {
   photoSessions,
   rooms,
   sessionParticipants,
-  users,
 } from "@/lib/db/schema";
 import { getPublicMediaUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { historyQuerySchema } from "@/lib/validators/sessionSchema";
 import type { BoothMode, BoothRole } from "@/stores/useBoothStore";
-
-function getMetadataString(
-  metadata: Record<string, unknown> | undefined,
-  key: string,
-): string | null {
-  const value = metadata?.[key];
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -61,34 +52,7 @@ export async function GET(request: NextRequest) {
     const { page, limit, mode } = parsedQuery.data;
     const offset = (page - 1) * limit;
 
-    const userRows = await db
-      .select({
-        id: users.id,
-        email: users.email,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-      })
-      .from(users)
-      .where(eq(users.id, user.id))
-      .limit(1);
-
-    const metadata = user.user_metadata as Record<string, unknown> | undefined;
-    const profileRow = userRows[0];
-    const profile: UserProfile = profileRow
-      ? {
-          id: profileRow.id,
-          email: profileRow.email,
-          displayName: profileRow.displayName,
-          avatarUrl: profileRow.avatarUrl,
-        }
-      : {
-          id: user.id,
-          email: user.email ?? "",
-          displayName:
-            getMetadataString(metadata, "full_name") ??
-            getMetadataString(metadata, "name"),
-          avatarUrl: getMetadataString(metadata, "avatar_url"),
-        };
+    const profile = await loadUserProfile(user);
 
     const conditions = [
       eq(sessionParticipants.userId, user.id),
@@ -158,7 +122,8 @@ export async function GET(request: NextRequest) {
         totalPages,
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] GET /api/history error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal memuat riwayat sesi foto.",

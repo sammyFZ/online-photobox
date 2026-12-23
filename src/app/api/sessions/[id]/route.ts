@@ -66,13 +66,19 @@ export async function GET(request: NextRequest, context: SessionRouteContext) {
       .from(sessionParticipants)
       .where(eq(sessionParticipants.sessionId, session.id));
 
-    const isOwner = participants.some(
-      (participant) =>
-        (authUserId !== null && participant.userId === authUserId) ||
-        (guestToken !== null && participant.guestToken === guestToken),
-    );
+    const matchedByUser =
+      authUserId !== null &&
+      participants.some((participant) => participant.userId === authUserId);
+
+    const isOwner =
+      matchedByUser ||
+      (guestToken !== null &&
+        participants.some(
+          (participant) => participant.guestToken === guestToken,
+        ));
 
     const canClaim =
+      !matchedByUser &&
       guestToken !== null &&
       participants.some(
         (participant) =>
@@ -105,7 +111,8 @@ export async function GET(request: NextRequest, context: SessionRouteContext) {
       isOwner,
       canClaim,
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] GET /api/sessions/[id] error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal memuat hasil sesi foto.",
@@ -175,7 +182,8 @@ export async function DELETE(
       deleted: true,
       sessionId: session.id,
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] DELETE /api/sessions/[id] error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal menghapus sesi foto.",

@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { formatZodError, parseJsonBody } from "@/lib/api/request";
 import { apiError, apiOk } from "@/lib/api/response";
+import { isUniqueConstraintError } from "@/lib/api/rooms";
 import { isSessionExpired } from "@/lib/api/sessions";
 import type { ClaimSessionResponseData } from "@/lib/api/types";
 import { db } from "@/lib/db";
@@ -102,21 +103,41 @@ export async function POST(request: NextRequest, context: SessionRouteContext) {
       );
     }
 
-    await db
-      .update(sessionParticipants)
-      .set({ userId: user.id })
-      .where(
-        and(
-          eq(sessionParticipants.id, participant.id),
-          isNull(sessionParticipants.userId),
-        ),
-      );
+    try {
+      const updated = await db
+        .update(sessionParticipants)
+        .set({ userId: user.id })
+        .where(
+          and(
+            eq(sessionParticipants.id, participant.id),
+            isNull(sessionParticipants.userId),
+          ),
+        )
+        .returning({ id: sessionParticipants.id });
+
+      if (updated.length === 0) {
+        return apiError(
+          "FORBIDDEN",
+          "Sesi ini sudah diklaim oleh akun lain.",
+          403,
+        );
+      }
+    } catch (updateErr) {
+      if (isUniqueConstraintError(updateErr)) {
+        return apiOk<ClaimSessionResponseData>({
+          claimed: true,
+          sessionId: session.id,
+        });
+      }
+      throw updateErr;
+    }
 
     return apiOk<ClaimSessionResponseData>({
       claimed: true,
       sessionId: session.id,
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/sessions/[id]/claim error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal mengklaim sesi foto.",

@@ -8,9 +8,9 @@ export const GUEST_TOKEN_COOKIE = "duosnap_guest_token";
 export const GUEST_TOKEN_HEADER = "x-guest-token";
 
 export function getClientIp(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const firstIp = forwardedFor.split(",")[0]?.trim();
+  const vercelForwardedFor = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwardedFor) {
+    const firstIp = vercelForwardedFor.split(",")[0]?.trim();
     if (firstIp) {
       return firstIp;
     }
@@ -19,6 +19,14 @@ export function getClientIp(request: Request): string {
   const realIp = request.headers.get("x-real-ip")?.trim();
   if (realIp) {
     return realIp;
+  }
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    const firstIp = forwardedFor.split(",")[0]?.trim();
+    if (firstIp) {
+      return firstIp;
+    }
   }
 
   return "unknown";

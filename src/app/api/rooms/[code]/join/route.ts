@@ -115,7 +115,8 @@ export async function POST(request: NextRequest, context: JoinRoomRouteContext) 
       config: updated.config,
       expiresAt: updated.expiresAt.toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/rooms/[code]/join error:", err);
     return apiError("INTERNAL_ERROR", "Gagal bergabung ke room.", 500);
   }
 }

@@ -93,7 +93,8 @@ export async function POST(request: NextRequest) {
       },
       201,
     );
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/rooms error:", err);
     return apiError("INTERNAL_ERROR", "Gagal membuat room baru.", 500);
   }
 }

@@ -80,6 +80,30 @@ export async function POST(request: NextRequest, context: SessionRouteContext) {
       );
     }
 
+    const baseUrl = getAppBaseUrl(request);
+
+    if (session.status === "ready") {
+      let shortUrl: string | null = null;
+      if (session.roomId) {
+        const roomRows = await db
+          .select({ code: rooms.code })
+          .from(rooms)
+          .where(eq(rooms.id, session.roomId))
+          .limit(1);
+        const roomCode = roomRows[0]?.code;
+        if (roomCode) {
+          shortUrl = `${baseUrl}/r/${roomCode}`;
+        }
+      }
+
+      return apiOk<CompleteSessionResponseData>({
+        sessionId: session.id,
+        shareUrl: `${baseUrl}/s/${session.id}`,
+        shortUrl,
+        expiresAt: session.expiresAt.toISOString(),
+      });
+    }
+
     const verification = await verifySessionFilesExist(session.id);
     if (!verification.ok) {
       return apiError(
@@ -95,12 +119,17 @@ export async function POST(request: NextRequest, context: SessionRouteContext) {
       .where(eq(photoSessions.id, session.id));
 
     let shortUrl: string | null = null;
-    const baseUrl = getAppBaseUrl(request);
 
     if (session.roomId) {
+      // Perpanjang expiresAt room mengikuti retensi 7 hari sesi agar short-link /r/[code]
+      // dan badge kode room di /history tetap aktif selama 7 hari penuh.
       const updatedRooms = await db
         .update(rooms)
-        .set({ status: "completed", updatedAt: new Date() })
+        .set({
+          status: "completed",
+          expiresAt: session.expiresAt,
+          updatedAt: new Date(),
+        })
         .where(eq(rooms.id, session.roomId))
         .returning({ code: rooms.code });
 
@@ -116,7 +145,8 @@ export async function POST(request: NextRequest, context: SessionRouteContext) {
       shortUrl,
       expiresAt: session.expiresAt.toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/sessions/[id]/complete error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal menyelesaikan sesi foto.",

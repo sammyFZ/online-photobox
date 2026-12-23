@@ -148,6 +148,7 @@ describe("lib/storage", () => {
       ok: true,
       missing: [],
       oversized: [],
+      invalidType: [],
     });
 
     storageMocks.list.mockResolvedValueOnce({
@@ -162,6 +163,7 @@ describe("lib/storage", () => {
       ok: false,
       missing: ["live-strip.gif"],
       oversized: ["strip.png", "highlight.gif"],
+      invalidType: [],
     });
   });
 

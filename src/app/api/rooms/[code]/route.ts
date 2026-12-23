@@ -70,7 +70,8 @@ export async function GET(request: NextRequest, context: RoomRouteContext) {
       role,
       expiresAt: room.expiresAt.toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] GET /api/rooms/[code] error:", err);
     return apiError("INTERNAL_ERROR", "Gagal memuat informasi room.", 500);
   }
 }
@@ -110,6 +111,14 @@ export async function PATCH(request: NextRequest, context: RoomRouteContext) {
         "SESSION_EXPIRED",
         "Room ini sudah kedaluwarsa.",
         410,
+      );
+    }
+
+    if (room.status === "closed" || room.status === "completed") {
+      return apiError(
+        "ROOM_CLOSED",
+        "Room sudah selesai atau ditutup dan tidak dapat diubah lagi.",
+        409,
       );
     }
 
@@ -164,7 +173,8 @@ export async function PATCH(request: NextRequest, context: RoomRouteContext) {
       config: updated.config,
       updatedAt: updated.updatedAt.toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[API] PATCH /api/rooms/[code] error:", err);
     return apiError("INTERNAL_ERROR", "Gagal memperbarui room.", 500);
   }
 }

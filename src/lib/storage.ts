@@ -12,10 +12,21 @@ export const SESSION_MEDIA_FILES = {
   liveStripGif: "live-strip.gif",
 } as const;
 
-const SESSION_FILE_SIZE_LIMITS: Readonly<Record<string, number>> = {
-  [SESSION_MEDIA_FILES.strip]: MAX_STRIP_BYTES,
-  [SESSION_MEDIA_FILES.highlightGif]: MAX_GIF_BYTES,
-  [SESSION_MEDIA_FILES.liveStripGif]: MAX_GIF_BYTES,
+const SESSION_FILE_RULES: Readonly<
+  Record<string, { maxBytes: number; expectedMime: string }>
+> = {
+  [SESSION_MEDIA_FILES.strip]: {
+    maxBytes: MAX_STRIP_BYTES,
+    expectedMime: "image/png",
+  },
+  [SESSION_MEDIA_FILES.highlightGif]: {
+    maxBytes: MAX_GIF_BYTES,
+    expectedMime: "image/gif",
+  },
+  [SESSION_MEDIA_FILES.liveStripGif]: {
+    maxBytes: MAX_GIF_BYTES,
+    expectedMime: "image/gif",
+  },
 };
 
 const DELETE_CHUNK_SIZE = 100;
@@ -119,6 +130,7 @@ export async function verifySessionFilesExist(sessionId: string): Promise<{
   ok: boolean;
   missing: string[];
   oversized: string[];
+  invalidType: string[];
 }> {
   const bucket = getStorageBucket();
   const folder = `sessions/${sessionId}`;
@@ -133,32 +145,45 @@ export async function verifySessionFilesExist(sessionId: string): Promise<{
   const filesByName = new Map((data ?? []).map((item) => [item.name, item]));
   const missing: string[] = [];
   const oversized: string[] = [];
+  const invalidType: string[] = [];
 
-  for (const [fileName, maxBytes] of Object.entries(SESSION_FILE_SIZE_LIMITS)) {
+  for (const [fileName, rule] of Object.entries(SESSION_FILE_RULES)) {
     const file = filesByName.get(fileName);
     if (!file) {
       missing.push(fileName);
       continue;
     }
 
-    const rawSize =
-      file.metadata && typeof file.metadata === "object" && "size" in file.metadata
-        ? (file.metadata as { size?: unknown }).size
+    const metadata =
+      file.metadata && typeof file.metadata === "object"
+        ? (file.metadata as { size?: unknown; mimetype?: unknown })
         : undefined;
 
-    if (typeof rawSize === "number") {
-      if (rawSize <= 0) {
+    if (typeof metadata?.size === "number") {
+      if (metadata.size <= 0) {
         missing.push(fileName);
-      } else if (rawSize > maxBytes) {
+      } else if (metadata.size > rule.maxBytes) {
         oversized.push(fileName);
       }
+    }
+
+    if (
+      typeof metadata?.mimetype === "string" &&
+      metadata.mimetype.trim().length > 0 &&
+      metadata.mimetype.toLowerCase() !== rule.expectedMime
+    ) {
+      invalidType.push(fileName);
     }
   }
 
   return {
-    ok: missing.length === 0 && oversized.length === 0,
+    ok:
+      missing.length === 0 &&
+      oversized.length === 0 &&
+      invalidType.length === 0,
     missing,
     oversized,
+    invalidType,
   };
 }
 

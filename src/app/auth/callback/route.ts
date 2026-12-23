@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.redirect(new URL(safeNext, baseUrl), 302);
-  } catch {
+  } catch (err) {
+    console.error("[Auth] GET /auth/callback error:", err);
     return NextResponse.redirect(
       new URL("/login?error=oauth_callback_failed", baseUrl),
       302,

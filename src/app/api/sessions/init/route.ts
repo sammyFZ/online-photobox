@@ -56,6 +56,14 @@ export async function POST(request: NextRequest) {
         return apiError("SESSION_EXPIRED", "Room ini sudah kedaluwarsa.", 410);
       }
 
+      if (room.status === "closed") {
+        return apiError(
+          "ROOM_CLOSED",
+          "Room sudah ditutup dan tidak dapat menyimpan sesi baru.",
+          409,
+        );
+      }
+
       const role = resolveRoomRole(room, {
         userId: authUserId,
         guestToken: data.guestToken,
@@ -73,27 +81,60 @@ export async function POST(request: NextRequest) {
     const sessionId = generateSessionId();
     const keys = buildSessionMediaKeys(sessionId);
 
-    const insertedRows = await db
-      .insert(photoSessions)
-      .values({
-        id: sessionId,
-        roomId: data.roomId ?? null,
-        mode: data.mode,
-        gridCols: data.gridCols,
-        gridRows: data.gridRows,
-        poseCount: data.poseCount,
-        frameStyle: data.frameStyle,
-        backgroundId: data.backgroundId,
-        photoStripKey: keys.strip,
-        highlightGifKey: keys.highlightGif,
-        liveStripGifKey: keys.liveStripGif,
-        highlightGifDurationMs: data.highlightGifDurationMs,
-        liveStripGifDurationMs: data.liveStripGifDurationMs,
-        status: "uploading",
-      })
-      .returning();
+    const participantValues: (typeof sessionParticipants.$inferInsert)[] = [
+      {
+        sessionId,
+        userId: authUserId,
+        guestToken: data.guestToken,
+        role: "host",
+      },
+    ];
 
-    const createdSession = insertedRows[0];
+    if (data.mode === "duo" && room && (room.guestUserId || room.guestGuestToken)) {
+      const isSameAsHost =
+        (room.guestUserId !== null && room.guestUserId === authUserId) ||
+        (room.guestGuestToken !== null && room.guestGuestToken === data.guestToken);
+
+      if (!isSameAsHost) {
+        participantValues.push({
+          sessionId,
+          userId: room.guestUserId,
+          guestToken: room.guestGuestToken,
+          role: "guest",
+        });
+      }
+    }
+
+    const createdSession = await db.transaction(async (tx) => {
+      const insertedRows = await tx
+        .insert(photoSessions)
+        .values({
+          id: sessionId,
+          roomId: data.roomId ?? null,
+          mode: data.mode,
+          gridCols: data.gridCols,
+          gridRows: data.gridRows,
+          poseCount: data.poseCount,
+          frameStyle: data.frameStyle,
+          backgroundId: data.backgroundId,
+          photoStripKey: keys.strip,
+          highlightGifKey: keys.highlightGif,
+          liveStripGifKey: keys.liveStripGif,
+          highlightGifDurationMs: data.highlightGifDurationMs,
+          liveStripGifDurationMs: data.liveStripGifDurationMs,
+          status: "uploading",
+        })
+        .returning();
+
+      const sessionRow = insertedRows[0];
+      if (!sessionRow) {
+        return null;
+      }
+
+      await tx.insert(sessionParticipants).values(participantValues);
+      return sessionRow;
+    });
+
     if (!createdSession) {
       return apiError(
         "INTERNAL_ERROR",
@@ -102,27 +143,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const participantValues: (typeof sessionParticipants.$inferInsert)[] = [
-      {
-        sessionId: createdSession.id,
-        userId: authUserId,
-        guestToken: data.guestToken,
-        role: "host",
-      },
-    ];
-
-    if (data.mode === "duo" && room && (room.guestUserId || room.guestGuestToken)) {
-      participantValues.push({
-        sessionId: createdSession.id,
-        userId: room.guestUserId,
-        guestToken: room.guestGuestToken,
-        role: "guest",
-      });
+    let uploadBundle: Awaited<ReturnType<typeof createSessionUploadUrls>>;
+    try {
+      uploadBundle = await createSessionUploadUrls(createdSession.id);
+    } catch (storageErr) {
+      await db
+        .delete(photoSessions)
+        .where(eq(photoSessions.id, createdSession.id))
+        .catch(() => {});
+      throw storageErr;
     }
-
-    await db.insert(sessionParticipants).values(participantValues);
-
-    const uploadBundle = await createSessionUploadUrls(createdSession.id);
 
     return apiOk<InitSessionResponseData>(
       {
@@ -134,7 +164,8 @@ export async function POST(request: NextRequest) {
       },
       201,
     );
-  } catch {
+  } catch (err) {
+    console.error("[API] POST /api/sessions/init error:", err);
     return apiError(
       "INTERNAL_ERROR",
       "Gagal menginisialisasi sesi foto.",

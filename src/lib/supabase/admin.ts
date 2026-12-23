@@ -33,9 +33,7 @@ export function getSupabaseAdminClient(): SupabaseClient {
     },
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForSupabaseAdmin.__duosnapSupabaseAdmin = client;
-  }
+  globalForSupabaseAdmin.__duosnapSupabaseAdmin = client;
 
   return client;
 }
