@@ -127,15 +127,21 @@ export interface LivekitTokenResponseData {
   role: BoothRole;
 }
 
-// === D. Photo Sessions & R2 Pipeline ===
+// === D. Photo Sessions & Supabase Storage Pipeline ===
 
-export interface SessionUploadUrls {
-  strip: string;
-  highlightGif: string;
-  liveStripGif: string;
+export interface SignedUploadTarget {
+  path: string;
+  token: string;
+  signedUrl: string;
 }
 
-export interface SessionMediaKeys {
+export interface SessionSignedUploads {
+  strip: SignedUploadTarget;
+  highlightGif: SignedUploadTarget;
+  liveStripGif: SignedUploadTarget;
+}
+
+export interface SessionMediaUrls {
   strip: string;
   highlightGif: string;
   liveStripGif: string;
@@ -143,8 +149,8 @@ export interface SessionMediaKeys {
 
 export interface InitSessionResponseData {
   sessionId: string;
-  uploadUrls: SessionUploadUrls;
-  keys: SessionMediaKeys;
+  bucket: string;
+  uploads: SessionSignedUploads;
   uploadExpiresInSec: number;
   expiresAt: string;
 }
@@ -165,7 +171,7 @@ export interface SessionDetailResponseData {
   poseCount: number;
   frameStyle: FrameStyleId;
   backgroundId: string;
-  urls: SessionUploadUrls;
+  urls: SessionMediaUrls;
   shareUrl: string;
   shortUrl: string | null;
   highlightGifDurationMs: number;
@@ -223,6 +229,7 @@ export interface HistoryResponseData {
 // === G. Scheduled Cleanup ===
 
 export interface CronCleanupResponseData {
+  deletedStorageFiles: number;
   deletedSessions: number;
   deletedStaleUploads: number;
   deletedRooms: number;
