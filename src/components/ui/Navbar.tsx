@@ -9,7 +9,8 @@ import {
   useScroll,
   useSpring,
 } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { AuthRequiredModal } from "@/components/auth/AuthRequiredModal";
 import { apiFetch } from "@/lib/api/client";
 import type { MeResponseData, UserProfile } from "@/lib/api/types";
 import {
@@ -18,6 +19,7 @@ import {
   SPRING_SNAPPY,
   TRANSITION_OVERLAY_EXIT,
 } from "@/lib/motion/presets";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PixelButton } from "./PixelButton";
 
 export interface NavbarProps {
@@ -25,6 +27,8 @@ export interface NavbarProps {
   backLabel?: string;
   backHref?: string;
   activePage?: "history";
+  /** Nonaktifkan Dynamic Pixel Island melayang untuk halaman workspace fokus (seperti Studio) */
+  hideFloatingIsland?: boolean;
 }
 
 const LANDING_SECTION_IDS = ["tentang", "pilihan-strip", "panduan"] as const;
@@ -40,9 +44,11 @@ export function Navbar({
   backLabel = "← Beranda",
   backHref = "/",
   activePage,
+  hideFloatingIsland = false,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [islandMenuOpen, setIslandMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
@@ -68,19 +74,63 @@ export function Navbar({
 
   useEffect(() => {
     let active = true;
-    apiFetch<MeResponseData>("/api/me")
-      .then((data) => {
-        if (active && data.authenticated && data.user) {
-          setUser(data.user);
+
+    async function checkAuthUser() {
+      try {
+        const data = await apiFetch<MeResponseData>("/api/me");
+        if (active) {
+          setUser(data.authenticated && data.user ? data.user : null);
         }
-      })
-      .catch(() => {
-        // Endpoint auth/profil mungkin belum tersedia atau tamu belum login
-      });
+        return;
+      } catch {
+        // Fallback ke Supabase browser client jika /api/me belum aktif di branch lokal
+      }
+
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser();
+        if (!active) return;
+        if (authUser) {
+          setUser({
+            id: authUser.id,
+            email: authUser.email ?? "",
+            displayName:
+              (authUser.user_metadata?.display_name as string | undefined) ??
+              (authUser.user_metadata?.full_name as string | undefined) ??
+              null,
+            avatarUrl:
+              (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
+          });
+        } else {
+          setUser(null);
+        }
+      } catch {
+        if (active) setUser(null);
+      }
+    }
+
+    void checkAuthUser();
     return () => {
       active = false;
     };
   }, []);
+
+  function handleNavLinkClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+    closeDrawers = false,
+  ) {
+    if (closeDrawers) {
+      setMenuOpen(false);
+      setIslandMenuOpen(false);
+    }
+    if (href === "/history" && !user) {
+      event.preventDefault();
+      setAuthModalOpen(true);
+    }
+  }
 
   // Scroll-spy section aktif pada Landing Page untuk sorotan di Dynamic Pixel Island
   useEffect(() => {
@@ -158,10 +208,6 @@ export function Navbar({
               <span className="font-headline text-[20px] leading-[1.25] text-on-surface">
                 DUOSNAP
               </span>
-              <span
-                aria-hidden="true"
-                className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-tertiary"
-              />
             </span>
           </Link>
 
@@ -177,6 +223,7 @@ export function Navbar({
                 <Link
                   key={link.href + link.label}
                   href={link.href}
+                  onClick={(event) => handleNavLinkClick(event, link.href)}
                   aria-current={isActiveHistory ? "page" : undefined}
                   className={`inline-flex min-h-[44px] items-center px-2.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors duration-150 ${
                     isActiveHistory
@@ -237,7 +284,9 @@ export function Navbar({
                   <Link
                     key={link.href + link.label}
                     href={link.href}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={(event) =>
+                      handleNavLinkClick(event, link.href, true)
+                    }
                     className="flex min-h-[44px] items-center border-2 border-border-subtle bg-surface px-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors duration-150 hover:border-border-strong"
                   >
                     {link.label}
@@ -270,7 +319,7 @@ export function Navbar({
 
       {/* 2. Floating 16-Bit Dynamic Pixel Island (muncul otomatis saat scroll >= 56px) */}
       <AnimatePresence>
-        {isScrolled ? (
+        {isScrolled && !hideFloatingIsland ? (
           <div className="pointer-events-none fixed inset-x-0 top-3 z-40 flex flex-col items-center px-3 sm:px-4">
             <motion.div
               key="dynamic-pixel-island"
@@ -303,10 +352,6 @@ export function Navbar({
                   <span className="font-headline text-xs font-bold tracking-[0.04em] text-on-surface sm:text-sm">
                     DUOSNAP
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="animate-arcade-led inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
-                  />
                 </Link>
 
                 {/* Island Center: Desktop Nav dengan Scroll-Spy Highlight */}
@@ -322,6 +367,7 @@ export function Navbar({
                       <Link
                         key={`island-${link.href}-${link.label}`}
                         href={link.href}
+                        onClick={(event) => handleNavLinkClick(event, link.href)}
                         className="relative inline-flex min-h-[36px] items-center px-2.5 py-1 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface transition-colors duration-150 hover:text-primary"
                       >
                         {isSectionActive ? (
@@ -412,7 +458,9 @@ export function Navbar({
                         <Link
                           key={`island-mob-${link.href}-${link.label}`}
                           href={link.href}
-                          onClick={() => setIslandMenuOpen(false)}
+                          onClick={(event) =>
+                            handleNavLinkClick(event, link.href, true)
+                          }
                           className="flex min-h-[44px] items-center border-2 border-border-subtle bg-surface-elevated px-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface hover:border-border-strong"
                         >
                           {link.label}
@@ -461,6 +509,12 @@ export function Navbar({
           </div>
         ) : null}
       </AnimatePresence>
+
+      {/* Pop-up Auth Required saat tamu klik Riwayat — tetap di halaman saat ini */}
+      <AuthRequiredModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </>
   );
 }

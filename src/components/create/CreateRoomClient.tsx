@@ -366,7 +366,6 @@ export function CreateRoomClient() {
         >
           <PixelWindow
             title="PRATINJAU_FRAME.EXE"
-            liveLed
             showCursor
             rightSlot={
               <div className="flex items-center gap-1.5">

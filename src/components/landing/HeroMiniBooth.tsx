@@ -161,7 +161,7 @@ export function HeroMiniBooth() {
                   alt=""
                   width={12}
                   height={12}
-                  className="animate-arcade-led h-3 w-3 shrink-0"
+                  className="h-3 w-3 shrink-0"
                 />
                 LIVE • DUO 2/2
               </span>

@@ -278,7 +278,6 @@ export function AuthForm({ mode }: AuthFormProps) {
     >
       <PixelWindow
         title={isRegister ? "DUOSNAP_DAFTAR.EXE" : "DUOSNAP_AKUN.EXE"}
-        liveLed
         showCursor
         rightSlot={
           <div className="flex shrink-0 items-center gap-1" aria-hidden="true">

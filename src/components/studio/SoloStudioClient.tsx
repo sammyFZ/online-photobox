@@ -1,0 +1,1497 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BoothStepper } from "@/components/ui/BoothStepper";
+import { Footer } from "@/components/ui/Footer";
+import { Navbar } from "@/components/ui/Navbar";
+import { PixelWindow } from "@/components/ui/PixelWindow";
+import { useToast } from "@/components/ui/ToastProvider";
+import { ApiClientError, apiFetch } from "@/lib/api/client";
+import type {
+  CompleteSessionResponseData,
+  InitSessionResponseData,
+} from "@/lib/api/types";
+import {
+  composeDualGifFrames,
+  composeFinalStripPngBlob,
+} from "@/lib/canvas/compositor";
+import {
+  cutoutStore,
+  type CapturedPoseMemory,
+} from "@/lib/canvas/cutout-store";
+import {
+  getFrameStyleById,
+  isFrameStyleId,
+} from "@/lib/canvas/frame-styles";
+import {
+  CLIP_FRAME_HEIGHT,
+  CLIP_FRAME_WIDTH,
+  GIF_FRAME_DELAY_MS,
+  getGifSamplingConfig,
+} from "@/lib/canvas/gif-duration";
+import {
+  computeGridLayout,
+  isValidGridDimensions,
+  type GridCols,
+  type GridRows,
+} from "@/lib/canvas/grid-layout";
+import { GifWorkerClient } from "@/lib/canvas/gif-worker-client";
+import {
+  initSelfieSegmenter,
+  renderVideoCutoutToCanvas,
+  type SegmenterStatus,
+} from "@/lib/mediapipe/segmenter";
+import { EASE_OUT } from "@/lib/motion/presets";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getOrCreateGuestToken } from "@/stores/guest-token";
+import { useBoothStore } from "@/stores/useBoothStore";
+import { BackgroundPicker } from "./BackgroundPicker";
+import { CameraControls } from "./CameraControls";
+import { CountdownOverlay } from "./CountdownOverlay";
+import { SessionTimer } from "./SessionTimer";
+import { StripProgressPanel } from "./StripProgressPanel";
+import {
+  CameraPermissionModal,
+  ExitConfirmModal,
+  RenderProgressModal,
+  type CameraPermissionMode,
+  type LocalExportResult,
+  type RenderStage,
+} from "./StudioModals";
+
+const SESSION_DURATION_SEC = 300;
+const COUNTDOWN_SECONDS = 5;
+
+function parseGridParam(raw: string | null): { cols: GridCols; rows: GridRows } | null {
+  if (!raw) return null;
+  const match = /^(\d+)x(\d+)$/i.exec(raw.trim());
+  if (!match) return null;
+  const cols = Number(match[1]);
+  const rows = Number(match[2]);
+  if (!isValidGridDimensions(cols, rows)) return null;
+  return { cols: cols as GridCols, rows: rows as GridRows };
+}
+
+/**
+ * Menggambar latar papan catur transparansi halus di viewfinder saat AI Hapus Latar aktif.
+ */
+function drawTransparencyChecker(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+): void {
+  const tile = 16;
+  for (let y = 0; y < height; y += tile) {
+    for (let x = 0; x < width; x += tile) {
+      const isEven = (Math.floor(x / tile) + Math.floor(y / tile)) % 2 === 0;
+      ctx.fillStyle = isEven ? "#FFF5F8" : "#FFE4EE";
+      ctx.fillRect(x, y, tile, tile);
+    }
+  }
+}
+
+/**
+ * Merender karakter maskot 16-bit animatif pada kanvas transparan RGBA (Mode Demo Kamera)
+ * agar seluruh alur foto, transparansi AI latar, dan Dual-GIF bisa diuji penuh tanpa webcam.
+ */
+function drawDemoCharacterCutout(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  timeMs: number,
+  options: {
+    mirror: boolean;
+    scale: number;
+    bgRemovalEnabled: boolean;
+    poseVariant: number;
+  },
+): void {
+  ctx.clearRect(0, 0, width, height);
+
+  // Jika Hapus BG dimatikan, isi ruangan kamar pastel di belakang karakter
+  if (!options.bgRemovalEnabled) {
+    ctx.fillStyle = "#E8D4DF";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#D4B8C8";
+    ctx.fillRect(0, Math.round(height * 0.72), width, Math.round(height * 0.28));
+  }
+
+  const bob = Math.sin(timeMs / 280) * 6;
+  const wave = Math.sin(timeMs / 210) * 14;
+
+  ctx.save();
+  ctx.translate(width / 2, height * 0.56 + bob);
+  if (options.mirror) {
+    ctx.scale(-1, 1);
+  }
+  const s = (Math.min(width, height) / 360) * options.scale;
+  ctx.scale(s, s);
+
+  // Bahu & baju arcade pink
+  ctx.fillStyle = "#D41E6C";
+  ctx.fillRect(-76, 48, 152, 118);
+  ctx.strokeStyle = "#2A121F";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(-76, 48, 152, 118);
+
+  // Kerah kuning butter
+  ctx.fillStyle = "#FFE066";
+  ctx.fillRect(-32, 48, 64, 20);
+  ctx.strokeRect(-32, 48, 64, 20);
+
+  // Lengan kanan melambai sesuai waktu & pose
+  ctx.save();
+  ctx.translate(76, 72);
+  ctx.rotate(((options.poseVariant % 2 === 0 ? -24 : -42) + wave) * (Math.PI / 180));
+  ctx.fillStyle = "#FF9EC4";
+  ctx.fillRect(-8, -56, 26, 68);
+  ctx.strokeRect(-8, -56, 26, 68);
+  ctx.restore();
+
+  // Leher
+  ctx.fillStyle = "#FFE4C9";
+  ctx.fillRect(-20, 26, 40, 26);
+  ctx.strokeRect(-20, 26, 40, 26);
+
+  // Kepala kotak retro 16-bit
+  ctx.fillStyle = "#FFE4C9";
+  ctx.fillRect(-62, -78, 124, 108);
+  ctx.strokeRect(-62, -78, 124, 108);
+
+  // Rambut berry gelap
+  ctx.fillStyle = "#2A121F";
+  ctx.fillRect(-68, -96, 136, 36);
+  ctx.fillRect(-68, -60, 18, 44);
+  ctx.fillRect(50, -60, 18, 44);
+
+  // Pipi merona sakura
+  ctx.fillStyle = "#FF9EC4";
+  ctx.fillRect(-46, -12, 18, 12);
+  ctx.fillRect(28, -12, 18, 12);
+
+  // Mata (berkedip periodik)
+  const isBlink = Math.floor(timeMs / 2400) % 4 === 0 && (timeMs % 2400) < 140;
+  ctx.fillStyle = "#2A121F";
+  if (isBlink) {
+    ctx.fillRect(-34, -32, 18, 5);
+    ctx.fillRect(16, -32, 18, 5);
+  } else {
+    ctx.fillRect(-32, -40, 14, 18);
+    ctx.fillRect(18, -40, 14, 18);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(-28, -36, 5, 5);
+    ctx.fillRect(22, -36, 5, 5);
+  }
+
+  // Ekspresi mulut berganti per pose
+  ctx.fillStyle = "#2A121F";
+  if (options.poseVariant % 3 === 1) {
+    // Senyum lebar 'D'
+    ctx.fillRect(-18, -2, 36, 16);
+    ctx.fillStyle = "#FF9EC4";
+    ctx.fillRect(-12, 4, 24, 8);
+  } else if (options.poseVariant % 3 === 2) {
+    // Ekspresi 'O' kaget lucu
+    ctx.fillRect(-10, -2, 20, 18);
+  } else {
+    // Senyum 16-bit
+    ctx.fillRect(-18, 4, 36, 6);
+    ctx.fillRect(-24, -2, 6, 6);
+    ctx.fillRect(18, -2, 6, 6);
+  }
+
+  // Kacamata / aksen bintang pada pose genap
+  if (options.poseVariant % 2 === 1) {
+    ctx.fillStyle = "#FFE066";
+    ctx.fillRect(46, -108, 16, 16);
+    ctx.strokeRect(46, -108, 16, 16);
+  }
+
+  ctx.restore();
+}
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+interface PendingRenderedArtifacts {
+  stripBlob: Blob;
+  highlightBlob: Blob;
+  liveStripBlob: Blob;
+  highlightDurationMs: number;
+  liveStripDurationMs: number;
+}
+
+/**
+ * Komponen utama Studio Solo (Langkah 2 Sesi Foto -> Langkah 3 Atur Latar -> Upload Pipeline).
+ */
+export function SoloStudioClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
+
+  // State UI serializable dari Zustand
+  const step = useBoothStore((state) => state.step);
+  const gridCols = useBoothStore((state) => state.gridCols);
+  const gridRows = useBoothStore((state) => state.gridRows);
+  const frameStyle = useBoothStore((state) => state.frameStyle);
+  const bgType = useBoothStore((state) => state.bgType);
+  const bgValue = useBoothStore((state) => state.bgValue);
+  const filter = useBoothStore((state) => state.filter);
+  const sessionRemainingSec = useBoothStore((state) => state.sessionRemainingSec);
+  const captureStatus = useBoothStore((state) => state.captureStatus);
+  const currentPoseIndex = useBoothStore((state) => state.currentPoseIndex);
+  const transforms = useBoothStore((state) => state.transforms);
+
+  const setStep = useBoothStore((state) => state.setStep);
+  const setMode = useBoothStore((state) => state.setMode);
+  const setRoom = useBoothStore((state) => state.setRoom);
+  const setGrid = useBoothStore((state) => state.setGrid);
+  const setFrameStyle = useBoothStore((state) => state.setFrameStyle);
+  const setBackground = useBoothStore((state) => state.setBackground);
+  const setFilter = useBoothStore((state) => state.setFilter);
+  const setSessionRemainingSec = useBoothStore(
+    (state) => state.setSessionRemainingSec,
+  );
+  const setCaptureStatus = useBoothStore((state) => state.setCaptureStatus);
+  const setCurrentPoseIndex = useBoothStore(
+    (state) => state.setCurrentPoseIndex,
+  );
+  const updateTransforms = useBoothStore((state) => state.updateTransforms);
+  const setProcessingProgress = useBoothStore(
+    (state) => state.setProcessingProgress,
+  );
+
+  // Local UI & hardware states (non-Zustand)
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [isDemoCamera, setIsDemoCamera] = useState(false);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraModalMode, setCameraModalMode] =
+    useState<CameraPermissionMode>("prompt");
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
+  const [activeDeviceIndex, setActiveDeviceIndex] = useState(0);
+  const [segmenterStatus, setSegmenterStatus] =
+    useState<SegmenterStatus>("idle");
+
+  // Countdown & capture HUD states
+  const [countdownValue, setCountdownValue] = useState<number | null>(null);
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const [isRecordingClip, setIsRecordingClip] = useState(false);
+  const [thumbnailUrls, setThumbnailUrls] = useState<Record<number, string>>(
+    {},
+  );
+  const [posesRevision, setPosesRevision] = useState(0);
+
+  // Modals & Processing
+  const [exitModalOpen, setExitModalOpen] = useState(false);
+  const [renderModalOpen, setRenderModalOpen] = useState(false);
+  const [renderStage, setRenderStage] = useState<RenderStage>("idle");
+  const [renderPercent, setRenderPercent] = useState(0);
+  const [renderStageLabel, setRenderStageLabel] = useState(
+    "Menyiapkan komposisi...",
+  );
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [localExport, setLocalExport] = useState<LocalExportResult | null>(null);
+
+  // Refs untuk media hardware & cleanup
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const viewfinderCanvasRef = useRef<HTMLCanvasElement>(null);
+  const cutoutBufferCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const captureCancelledRef = useRef(false);
+  const transformsRef = useRef(transforms);
+  const thumbnailUrlsRef = useRef<Record<number, string>>({});
+  const localExportRef = useRef<LocalExportResult | null>(null);
+  const pendingArtifactsRef = useRef<PendingRenderedArtifacts | null>(null);
+  const gifWorkerRef = useRef<GifWorkerClient | null>(null);
+  const activePoseRef = useRef(currentPoseIndex);
+
+  useEffect(() => {
+    transformsRef.current = transforms;
+  }, [transforms]);
+
+  useEffect(() => {
+    activePoseRef.current = currentPoseIndex;
+  }, [currentPoseIndex]);
+
+  useEffect(() => {
+    thumbnailUrlsRef.current = thumbnailUrls;
+  }, [thumbnailUrls]);
+
+  useEffect(() => {
+    localExportRef.current = localExport;
+  }, [localExport]);
+
+  const totalPoses = gridCols * gridRows;
+  const capturedCount = Object.keys(thumbnailUrls).length;
+  const frameMeta = getFrameStyleById(frameStyle);
+  const activeStep: 2 | 3 = step === 3 ? 3 : 2;
+
+  const revokeAllThumbnails = useCallback(() => {
+    for (const url of Object.values(thumbnailUrlsRef.current)) {
+      URL.revokeObjectURL(url);
+    }
+    thumbnailUrlsRef.current = {};
+    setThumbnailUrls({});
+  }, []);
+
+  const revokeLocalExport = useCallback(() => {
+    const prev = localExportRef.current;
+    if (prev) {
+      URL.revokeObjectURL(prev.stripUrl);
+      URL.revokeObjectURL(prev.highlightGifUrl);
+      URL.revokeObjectURL(prev.liveStripGifUrl);
+    }
+    localExportRef.current = null;
+    setLocalExport(null);
+  }, []);
+
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraReady(false);
+  }, []);
+
+  const cleanupAllStudioResources = useCallback(() => {
+    captureCancelledRef.current = true;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    stopCameraStream();
+    revokeAllThumbnails();
+    revokeLocalExport();
+    cutoutStore.clearAll();
+    pendingArtifactsRef.current = null;
+    if (gifWorkerRef.current) {
+      gifWorkerRef.current.terminate();
+      gifWorkerRef.current = null;
+    }
+  }, [revokeAllThumbnails, revokeLocalExport, stopCameraStream]);
+
+  // 1. Inisialisasi studio dari query params (?grid=2x2&frame=classic-pink)
+  useEffect(() => {
+    setMode("solo");
+    setRoom(null, "host");
+    setStep(2);
+    setSessionRemainingSec(SESSION_DURATION_SEC);
+    setCaptureStatus("idle");
+    setCurrentPoseIndex(0);
+    setProcessingProgress(0);
+    cutoutStore.clearAll();
+
+    const parsedGrid = parseGridParam(searchParams.get("grid"));
+    if (parsedGrid) {
+      setGrid(parsedGrid.cols, parsedGrid.rows);
+    }
+
+    const frameParam = searchParams.get("frame");
+    if (frameParam && isFrameStyleId(frameParam)) {
+      setFrameStyle(frameParam);
+    }
+
+    return () => {
+      cleanupAllStudioResources();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 2. Mulai kamera perangkat (atau buka IZIN_KAMERA.EXE bila ditolak/tidak ada webcam)
+  const startCamera = useCallback(
+    async (deviceId?: string) => {
+      stopCameraStream();
+      setIsDemoCamera(false);
+      setCameraError(null);
+
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia
+      ) {
+        setCameraError(
+          "Browser ini belum mendukung akses kamera secara langsung (getUserMedia tidak tersedia).",
+        );
+        setCameraModalMode("denied");
+        setCameraModalOpen(true);
+        return;
+      }
+
+      setCameraModalMode("requesting");
+
+      try {
+        const videoConstraints: MediaTrackConstraints = deviceId
+          ? {
+              deviceId: { exact: deviceId },
+              width: { ideal: 1280 },
+              height: { ideal: 960 },
+            }
+          : {
+              facingMode: "user",
+              width: { ideal: 1280 },
+              height: { ideal: 960 },
+            };
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false,
+        });
+
+        streamRef.current = stream;
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+        }
+
+        setCameraReady(true);
+        setCameraModalOpen(false);
+
+        // Deteksi daftar kamera untuk tombol Ganti Kamera (depan/belakang)
+        try {
+          const allDevices = await navigator.mediaDevices.enumerateDevices();
+          const videoInputs = allDevices.filter((d) => d.kind === "videoinput");
+          setCameraDevices(videoInputs);
+        } catch {
+          // Abaikan jika browser membatasi enumerateDevices
+        }
+
+        // Inisialisasi MediaPipe Selfie Segmenter secara lazy di latar belakang
+        setSegmenterStatus("loading");
+        void initSelfieSegmenter().then((instance) => {
+          setSegmenterStatus(instance ? "ready" : "unavailable");
+        });
+      } catch (error) {
+        const message =
+          error instanceof DOMException && error.name === "NotAllowedError"
+            ? "Izin kamera ditolak oleh browser. Aktifkan izin kamera agar bisa mulai sesi foto."
+            : error instanceof DOMException && error.name === "NotFoundError"
+              ? "Tidak ditemukan perangkat kamera di laptop/HP ini. Kamu tetap bisa mencoba lewat Mode Demo Kamera!"
+              : "Kamera belum bisa diakses saat ini. Pastikan tidak dipakai aplikasi lain.";
+        setCameraError(message);
+        setCameraModalMode("denied");
+        setCameraModalOpen(true);
+      }
+    },
+    [stopCameraStream],
+  );
+
+  // Pre-Permission Gate (Opsi A): cek status izin kamera tanpa langsung menembak dialog browser
+  useEffect(() => {
+    let active = true;
+
+    async function checkCameraPermissionBeforePrompt() {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices) {
+        setCameraModalMode("denied");
+        setCameraModalOpen(true);
+        return;
+      }
+
+      if (navigator.permissions && typeof navigator.permissions.query === "function") {
+        try {
+          const status = await navigator.permissions.query({
+            name: "camera" as PermissionName,
+          });
+          if (!active) return;
+
+          if (status.state === "granted") {
+            void startCamera();
+            return;
+          }
+          if (status.state === "denied") {
+            setCameraError(
+              "Izin kamera saat ini diblokir di browser ini. Ikuti langkah di bawah untuk mengaktifkannya kembali.",
+            );
+            setCameraModalMode("denied");
+            setCameraModalOpen(true);
+            return;
+          }
+        } catch {
+          // Beberapa browser (mis. Safari) tidak mendukung permissions.query("camera")
+        }
+      }
+
+      if (active) {
+        setCameraModalMode("prompt");
+        setCameraModalOpen(true);
+      }
+    }
+
+    void checkCameraPermissionBeforePrompt();
+    return () => {
+      active = false;
+    };
+  }, [startCamera]);
+
+  // 3. Session Limit Timer 05:00 (300 detik)
+  useEffect(() => {
+    if (activeStep !== 2 && activeStep !== 3) return;
+    if (renderModalOpen && renderStage === "local_ready") return;
+
+    const intervalId = window.setInterval(() => {
+      const currentSec = useBoothStore.getState().sessionRemainingSec;
+      if (currentSec <= 1) {
+        setSessionRemainingSec(0);
+        window.clearInterval(intervalId);
+        cleanupAllStudioResources();
+        toast({
+          variant: "warning",
+          title: "WAKTU SESI 5 MENIT HABIS",
+          description:
+            "Sesi otomatis ditutup demi menjaga privasi & memori. Mulai sesi baru kapan saja!",
+        });
+        router.push("/create?mode=solo");
+        return;
+      }
+      setSessionRemainingSec(currentSec - 1);
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    activeStep,
+    cleanupAllStudioResources,
+    renderModalOpen,
+    renderStage,
+    router,
+    setSessionRemainingSec,
+    toast,
+  ]);
+
+  // 4. Loop Preview Live Kamera / Demo Kamera (throttled ~20 fps)
+  useEffect(() => {
+    if (activeStep !== 2) {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      return;
+    }
+
+    if (!cameraReady && !isDemoCamera) return;
+
+    if (!cutoutBufferCanvasRef.current) {
+      const off = document.createElement("canvas");
+      off.width = 640;
+      off.height = 480;
+      cutoutBufferCanvasRef.current = off;
+    }
+
+    let lastRenderTs = 0;
+    const targetFrameIntervalMs = 50; // ~20 fps hemat baterai mobile
+
+    const renderLoop = (now: number) => {
+      rafRef.current = requestAnimationFrame(renderLoop);
+      if (now - lastRenderTs < targetFrameIntervalMs) return;
+      lastRenderTs = now;
+
+      const viewCanvas = viewfinderCanvasRef.current;
+      const cutoutCanvas = cutoutBufferCanvasRef.current;
+      if (!viewCanvas || !cutoutCanvas) return;
+
+      const viewCtx = viewCanvas.getContext("2d");
+      if (!viewCtx) return;
+
+      const t = transformsRef.current;
+
+      if (isDemoCamera) {
+        const cCtx = cutoutCanvas.getContext("2d");
+        if (cCtx) {
+          drawDemoCharacterCutout(
+            cCtx,
+            cutoutCanvas.width,
+            cutoutCanvas.height,
+            now,
+            {
+              mirror: t.mirror,
+              scale: t.scale,
+              bgRemovalEnabled: t.bgRemovalEnabled,
+              poseVariant: activePoseRef.current,
+            },
+          );
+        }
+      } else if (videoRef.current) {
+        renderVideoCutoutToCanvas(videoRef.current, cutoutCanvas, t);
+      }
+
+      // Gambar viewfinder: papan catur transparansi (jika BG Removal aktif) + cutout subjek
+      viewCtx.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
+      if (t.bgRemovalEnabled) {
+        drawTransparencyChecker(viewCtx, viewCanvas.width, viewCanvas.height);
+      } else {
+        viewCtx.fillStyle = "#2A121F";
+        viewCtx.fillRect(0, 0, viewCanvas.width, viewCanvas.height);
+      }
+      viewCtx.drawImage(
+        cutoutCanvas,
+        0,
+        0,
+        viewCanvas.width,
+        viewCanvas.height,
+      );
+    };
+
+    rafRef.current = requestAnimationFrame(renderLoop);
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [activeStep, cameraReady, isDemoCamera]);
+
+  // Helper: menangkap 1 frame cutout (RGBA transparan) sebagai ImageBitmap
+  const captureCutoutBitmap = useCallback(
+    async (
+      width: number,
+      height: number,
+      poseVariant: number,
+    ): Promise<{ bitmap: ImageBitmap; hasTransparency: boolean; blob?: Blob }> => {
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = width;
+      tempCanvas.height = height;
+      const t = transformsRef.current;
+      let hasTransparency = false;
+
+      if (isDemoCamera) {
+        const ctx = tempCanvas.getContext("2d");
+        if (ctx) {
+          drawDemoCharacterCutout(ctx, width, height, performance.now(), {
+            mirror: t.mirror,
+            scale: t.scale,
+            bgRemovalEnabled: t.bgRemovalEnabled,
+            poseVariant,
+          });
+        }
+        hasTransparency = t.bgRemovalEnabled;
+      } else if (videoRef.current) {
+        hasTransparency = renderVideoCutoutToCanvas(
+          videoRef.current,
+          tempCanvas,
+          t,
+        );
+      }
+
+      const bitmap = await createImageBitmap(tempCanvas);
+      return { bitmap, hasTransparency };
+    },
+    [isDemoCamera],
+  );
+
+  // Helper: membuat ObjectURL thumbnail kecil untuk STRIP_KAMU.EXE
+  const createPoseThumbnailUrl = useCallback(
+    async (bitmap: ImageBitmap): Promise<string> => {
+      const thumbCanvas = document.createElement("canvas");
+      thumbCanvas.width = 320;
+      thumbCanvas.height = 240;
+      const ctx = thumbCanvas.getContext("2d");
+      if (ctx) {
+        drawTransparencyChecker(ctx, 320, 240);
+        ctx.drawImage(bitmap, 0, 0, 320, 240);
+      }
+      const blob = await new Promise<Blob | null>((resolve) =>
+        thumbCanvas.toBlob(resolve, "image/png"),
+      );
+      if (!blob) return "";
+      return URL.createObjectURL(blob);
+    },
+    [],
+  );
+
+  // 5. Urutan Pengambilan Pose (Countdown 5s + Clip Sampling 10fps + Shutter Flash)
+  const runCaptureSequence = useCallback(
+    async (targetIndices: number[]) => {
+      if (!cameraReady && !isDemoCamera) {
+        setCameraModalOpen(true);
+        return;
+      }
+
+      const layout = computeGridLayout(gridCols, gridRows);
+      const gifConfig = getGifSamplingConfig(layout.poseCount);
+
+      captureCancelledRef.current = false;
+      setCaptureStatus("countdown");
+
+      for (const poseIdx of targetIndices) {
+        if (captureCancelledRef.current) break;
+
+        setCurrentPoseIndex(poseIdx);
+        const clipFrames: ImageBitmap[] = [];
+        let clipTransparency = false;
+        let clipTimerId: number | null = null;
+
+        // Countdown 5 -> 1 (1000ms per detik)
+        for (let sec = COUNTDOWN_SECONDS; sec >= 1; sec -= 1) {
+          if (captureCancelledRef.current) break;
+          setCountdownValue(sec);
+
+          // Mulai rekam klip 10fps ketika memasuki recordWindowMs sebelum t = 0
+          const remainingMs = sec * 1000;
+          if (
+            clipTimerId === null &&
+            remainingMs <= gifConfig.recordWindowMs + 100
+          ) {
+            setIsRecordingClip(true);
+            clipTimerId = window.setInterval(() => {
+              if (
+                captureCancelledRef.current ||
+                clipFrames.length >= gifConfig.framesPerPose
+              ) {
+                return;
+              }
+              void captureCutoutBitmap(
+                CLIP_FRAME_WIDTH,
+                CLIP_FRAME_HEIGHT,
+                poseIdx,
+              )
+                .then(({ bitmap, hasTransparency }) => {
+                  if (
+                    captureCancelledRef.current ||
+                    clipFrames.length >= gifConfig.framesPerPose
+                  ) {
+                    bitmap.close();
+                    return;
+                  }
+                  clipFrames.push(bitmap);
+                  if (hasTransparency) clipTransparency = true;
+                })
+                .catch(() => {});
+            }, GIF_FRAME_DELAY_MS);
+          }
+
+          await waitMs(1000);
+        }
+
+        if (clipTimerId !== null) {
+          window.clearInterval(clipTimerId);
+          clipTimerId = null;
+        }
+        setIsRecordingClip(false);
+        setCountdownValue(null);
+
+        if (captureCancelledRef.current) {
+          for (const bmp of clipFrames) bmp.close();
+          break;
+        }
+
+        // t = 0: Jepret Static Cutout Resolusi Slot + Shutter Flash!
+        setCaptureStatus("capturing");
+        setShutterFlash(true);
+        window.setTimeout(() => setShutterFlash(false), 240);
+
+        const staticResult = await captureCutoutBitmap(
+          layout.slotWidth,
+          layout.slotHeight,
+          poseIdx,
+        );
+
+        // Pastikan minimal ada 1 clip frame jika interval belum sempat mengisi penuh
+        if (clipFrames.length === 0) {
+          const fallbackClip = await captureCutoutBitmap(
+            CLIP_FRAME_WIDTH,
+            CLIP_FRAME_HEIGHT,
+            poseIdx,
+          );
+          clipFrames.push(fallbackClip.bitmap);
+        }
+
+        const poseMemory: CapturedPoseMemory = {
+          poseIndex: poseIdx,
+          staticCutout: staticResult.bitmap,
+          clipCutouts: clipFrames,
+          hasTransparency: staticResult.hasTransparency || clipTransparency,
+          capturedAt: Date.now(),
+        };
+
+        cutoutStore.setPose(poseMemory);
+        const thumbUrl = await createPoseThumbnailUrl(staticResult.bitmap);
+
+        setThumbnailUrls((prev) => {
+          const oldUrl = prev[poseIdx];
+          if (oldUrl) URL.revokeObjectURL(oldUrl);
+          return { ...prev, [poseIdx]: thumbUrl };
+        });
+        setPosesRevision((rev) => rev + 1);
+
+        // Jeda antar pose agar user sempat ganti gaya
+        if (poseIdx !== targetIndices[targetIndices.length - 1]) {
+          setCaptureStatus("countdown");
+          await waitMs(650);
+        }
+      }
+
+      if (captureCancelledRef.current) {
+        setCaptureStatus("idle");
+        return;
+      }
+
+      const finalCount = cutoutStore.getPoseCount();
+      if (finalCount >= totalPoses) {
+        setCaptureStatus("review");
+        await waitMs(550);
+        if (!captureCancelledRef.current) {
+          setStepDirection(1);
+          setStep(3);
+        }
+      } else {
+        setCaptureStatus("idle");
+      }
+    },
+    [
+      cameraReady,
+      captureCutoutBitmap,
+      createPoseThumbnailUrl,
+      gridCols,
+      gridRows,
+      isDemoCamera,
+      setCaptureStatus,
+      setCurrentPoseIndex,
+      setStep,
+      totalPoses,
+    ],
+  );
+
+  function handleStartCapture() {
+    const missingIndices: number[] = [];
+    for (let i = 0; i < totalPoses; i += 1) {
+      if (!cutoutStore.getPose(i)) {
+        missingIndices.push(i);
+      }
+    }
+    const targets =
+      missingIndices.length > 0
+        ? missingIndices
+        : Array.from({ length: totalPoses }, (_, i) => i);
+    void runCaptureSequence(targets);
+  }
+
+  function handleRetakeSinglePose(poseIndex: number) {
+    cutoutStore.clearPose(poseIndex);
+    setThumbnailUrls((prev) => {
+      const next = { ...prev };
+      if (next[poseIndex]) {
+        URL.revokeObjectURL(next[poseIndex]);
+        delete next[poseIndex];
+      }
+      return next;
+    });
+    setPosesRevision((rev) => rev + 1);
+    void runCaptureSequence([poseIndex]);
+  }
+
+  function handleRetakeAll() {
+    captureCancelledRef.current = true;
+    cutoutStore.clearAll();
+    revokeAllThumbnails();
+    pendingArtifactsRef.current = null;
+    setCurrentPoseIndex(0);
+    setCaptureStatus("idle");
+    setPosesRevision((rev) => rev + 1);
+    setStepDirection(-1);
+    setStep(2);
+  }
+
+  function handleSwitchCamera() {
+    if (cameraDevices.length < 2) return;
+    const nextIdx = (activeDeviceIndex + 1) % cameraDevices.length;
+    setActiveDeviceIndex(nextIdx);
+    const nextDevice = cameraDevices[nextIdx];
+    if (nextDevice) {
+      void startCamera(nextDevice.deviceId);
+    }
+  }
+
+  function handleUseDemoCamera() {
+    stopCameraStream();
+    setIsDemoCamera(true);
+    setCameraReady(true);
+    setCameraError(null);
+    setCameraModalOpen(false);
+    setSegmenterStatus("ready");
+    toast({
+      variant: "info",
+      title: "MODE DEMO KAMERA AKTIF",
+      description:
+        "Karakter 16-bit transparan siap dijepret untuk menguji penuh Langkah 2, Latar AI, dan Dual-GIF!",
+    });
+  }
+
+  function handleRequestLeave() {
+    if (capturedCount > 0 || activeStep === 3) {
+      setExitModalOpen(true);
+      return;
+    }
+    cleanupAllStudioResources();
+    router.push("/create?mode=solo");
+  }
+
+  function handleConfirmExit() {
+    setExitModalOpen(false);
+    cleanupAllStudioResources();
+    router.push("/create?mode=solo");
+  }
+
+  // 6. Upload ke Supabase Storage Signed URL (atau fallback Local Export jika /api/sessions/init 404)
+  const uploadArtifactsToCloud = useCallback(
+    async (artifacts: PendingRenderedArtifacts) => {
+      setRenderStage("uploading");
+      setRenderStageLabel("Menginisialisasi sesi & URL unggah...");
+      setRenderPercent(82);
+      setProcessingProgress(82);
+      setRenderError(null);
+
+      try {
+        const guestToken = getOrCreateGuestToken();
+        const initData = await apiFetch<InitSessionResponseData>(
+          "/api/sessions/init",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              mode: "solo",
+              gridCols,
+              gridRows,
+              frameStyle,
+              backgroundId: bgValue,
+              poseCount: totalPoses,
+              highlightGifDurationMs: artifacts.highlightDurationMs,
+              liveStripGifDurationMs: artifacts.liveStripDurationMs,
+              guestToken,
+            }),
+          },
+        );
+
+        setRenderStageLabel("Mengunggah Strip PNG & Dual-GIF ke Storage...");
+        setRenderPercent(89);
+        setProcessingProgress(89);
+
+        const supabase = createSupabaseBrowserClient();
+        const storageBucket = supabase.storage.from(initData.bucket);
+
+        const [stripRes, highlightRes, liveStripRes] = await Promise.all([
+          storageBucket.uploadToSignedUrl(
+            initData.uploads.strip.path,
+            initData.uploads.strip.token,
+            artifacts.stripBlob,
+            { contentType: "image/png" },
+          ),
+          storageBucket.uploadToSignedUrl(
+            initData.uploads.highlightGif.path,
+            initData.uploads.highlightGif.token,
+            artifacts.highlightBlob,
+            { contentType: "image/gif" },
+          ),
+          storageBucket.uploadToSignedUrl(
+            initData.uploads.liveStripGif.path,
+            initData.uploads.liveStripGif.token,
+            artifacts.liveStripBlob,
+            { contentType: "image/gif" },
+          ),
+        ]);
+
+        if (stripRes.error || highlightRes.error || liveStripRes.error) {
+          const detail =
+            stripRes.error?.message ??
+            highlightRes.error?.message ??
+            liveStripRes.error?.message ??
+            "Sebagian file gagal masuk ke Supabase Storage.";
+          throw new Error(detail);
+        }
+
+        setRenderStageLabel("Memverifikasi hasil & membuat tautan bagikan...");
+        setRenderPercent(96);
+        setProcessingProgress(96);
+
+        const completed = await apiFetch<CompleteSessionResponseData>(
+          `/api/sessions/${initData.sessionId}/complete`,
+          {
+            method: "POST",
+            body: JSON.stringify({ guestToken }),
+          },
+        );
+
+        setRenderPercent(100);
+        setProcessingProgress(100);
+        setCaptureStatus("completed");
+        cleanupAllStudioResources();
+
+        toast({
+          variant: "success",
+          title: "STRIP & DUAL-GIF TERSIMPAN!",
+          description: "Tautan hasil aktif selama 7 hari.",
+        });
+
+        router.push(`/s/${completed.sessionId}`);
+      } catch (error) {
+        // Jika endpoint backend belum aktif di branch frontend standalone (404),
+        // tampilkan pratinjau & tombol unduh lokal untuk ke-3 file asli hasil render!
+        if (error instanceof ApiClientError && error.status === 404) {
+          revokeLocalExport();
+          const exportBundle: LocalExportResult = {
+            stripUrl: URL.createObjectURL(artifacts.stripBlob),
+            highlightGifUrl: URL.createObjectURL(artifacts.highlightBlob),
+            liveStripGifUrl: URL.createObjectURL(artifacts.liveStripBlob),
+            highlightDurationMs: artifacts.highlightDurationMs,
+            liveStripDurationMs: artifacts.liveStripDurationMs,
+            stripBytes: artifacts.stripBlob.size,
+            highlightBytes: artifacts.highlightBlob.size,
+            liveStripBytes: artifacts.liveStripBlob.size,
+            reasonMessage:
+              "Endpoint API backend (/api/sessions/init) belum digabungkan di branch frontend lokal ini. Kamu tetap bisa melihat & mengunduh ketiga file asli (Strip PNG + Dual-GIF) langsung di bawah!",
+          };
+          setLocalExport(exportBundle);
+          setRenderStage("local_ready");
+          setRenderPercent(100);
+          setProcessingProgress(100);
+          return;
+        }
+
+        const errMessage =
+          error instanceof Error
+            ? error.message
+            : "Gagal mengunggah hasil foto. Silakan coba simpan ulang.";
+        setRenderError(errMessage);
+        setRenderStage("error");
+      }
+    },
+    [
+      bgValue,
+      cleanupAllStudioResources,
+      frameStyle,
+      gridCols,
+      gridRows,
+      revokeLocalExport,
+      router,
+      setCaptureStatus,
+      setProcessingProgress,
+      toast,
+      totalPoses,
+    ],
+  );
+
+  // 7. Trigger "Simpan & Proses Hasil" di Langkah 3
+  async function handleSaveAndProcess() {
+    const poses = Array.from({ length: totalPoses }, (_, idx) =>
+      cutoutStore.getPose(idx),
+    );
+    if (poses.some((p) => !p)) {
+      toast({
+        variant: "warning",
+        title: "POSE BELUM LENGKAP",
+        description: `Ambil seluruh ${totalPoses} pose terlebih dahulu sebelum memproses hasil.`,
+      });
+      return;
+    }
+
+    setCaptureStatus("processing");
+    setRenderModalOpen(true);
+    setRenderStage("compositing");
+    setRenderStageLabel("Merender Strip PNG resolusi penuh...");
+    setRenderPercent(12);
+    setProcessingProgress(12);
+    setRenderError(null);
+
+    try {
+      const stripBlob = await composeFinalStripPngBlob({
+        gridCols,
+        gridRows,
+        frameStyle,
+        backgroundId: bgValue,
+        filter,
+        poses,
+      });
+
+      setRenderPercent(26);
+      setProcessingProgress(26);
+      setRenderStageLabel("Menyiapkan frame Highlight & Live-Strip GIF...");
+
+      const dualFrames = await composeDualGifFrames({
+        gridCols,
+        gridRows,
+        frameStyle,
+        backgroundId: bgValue,
+        filter,
+        poses,
+      });
+
+      setRenderStage("encoding_gif");
+      setRenderStageLabel("Meng-encode Highlight GIF di Web Worker...");
+      setRenderPercent(34);
+      setProcessingProgress(34);
+
+      if (!gifWorkerRef.current) {
+        gifWorkerRef.current = new GifWorkerClient();
+      }
+      const worker = gifWorkerRef.current;
+
+      const highlightResult = await worker.encodeGif(
+        "highlight",
+        dualFrames.highlight,
+        (pct) => {
+          const mapped = 34 + Math.round(pct * 0.22); // 34% -> 56%
+          setRenderPercent(mapped);
+          setProcessingProgress(mapped);
+        },
+      );
+
+      setRenderStageLabel("Meng-encode Live-Strip GIF di Web Worker...");
+      const liveStripResult = await worker.encodeGif(
+        "live-strip",
+        dualFrames.liveStrip,
+        (pct) => {
+          const mapped = 56 + Math.round(pct * 0.22); // 56% -> 78%
+          setRenderPercent(mapped);
+          setProcessingProgress(mapped);
+        },
+      );
+
+      const artifacts: PendingRenderedArtifacts = {
+        stripBlob,
+        highlightBlob: highlightResult.blob,
+        liveStripBlob: liveStripResult.blob,
+        highlightDurationMs: highlightResult.durationMs,
+        liveStripDurationMs: liveStripResult.durationMs,
+      };
+      pendingArtifactsRef.current = artifacts;
+
+      await uploadArtifactsToCloud(artifacts);
+    } catch (error) {
+      setRenderError(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat memproses foto strip & Dual-GIF.",
+      );
+      setRenderStage("error");
+    } finally {
+      setCaptureStatus("review");
+    }
+  }
+
+  function handleRetryUpload() {
+    const cached = pendingArtifactsRef.current;
+    if (cached) {
+      void uploadArtifactsToCloud(cached);
+    } else {
+      void handleSaveAndProcess();
+    }
+  }
+
+  // Daftar pose terkini (dibaca dari cutoutStore saat revisi berubah)
+  const currentPoses = Array.from({ length: totalPoses }, (_, index) => {
+    void posesRevision;
+    return cutoutStore.getPose(index);
+  });
+  const hasTransparency = (() => {
+    void posesRevision;
+    return cutoutStore.hasAnyTransparency();
+  })();
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
+      <Navbar
+        variant="subpage"
+        backLabel="← Ubah Frame"
+        backHref="/create?mode=solo"
+        hideFloatingIsland
+      />
+
+      {/* Hidden video element (kompatibel iOS Safari: playsInline + muted + autoPlay) */}
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        autoPlay
+        aria-hidden="true"
+        className="pointer-events-none fixed h-px w-px opacity-0"
+      />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-5">
+        {/* Bilah Header Studio: Mode Badge + Timer 05:00 + Aksi Keluar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex min-h-[36px] items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm">
+              <Image
+                src="/icons/pixel/user-solo.svg"
+                alt=""
+                width={16}
+                height={16}
+                className="h-4 w-4 shrink-0"
+              />
+              <span>MODE SOLO</span>
+            </span>
+
+            <span className="inline-flex min-h-[36px] items-center border-2 border-border-strong bg-surface-elevated px-2.5 py-1 font-mono text-xs font-bold text-on-surface shadow-pixel-sm">
+              {gridCols}×{gridRows} • {frameMeta.name}
+            </span>
+
+            {isDemoCamera ? (
+              <span className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 border border-border-strong bg-tertiary"
+                />
+                DEMO KAMERA
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SessionTimer remainingSec={sessionRemainingSec} />
+            <button
+              type="button"
+              onClick={handleRequestLeave}
+              className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-pink"
+            >
+              <span>← Keluar Studio</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Indikator 4 Langkah Baku (transisi sliding layoutId 2 -> 3) */}
+        <BoothStepper activeStep={activeStep} className="mb-4" />
+
+        {/* Area Kerja Dinamis: Transisi Halus Langkah 2 <-> Langkah 3 */}
+        <AnimatePresence mode="wait" initial={false}>
+          {activeStep === 2 ? (
+            <motion.section
+              key="studio-step-2"
+              aria-label="Langkah 2: Sesi Foto Solo"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: stepDirection * 24 }
+              }
+              animate={{ opacity: 1, x: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: stepDirection * -20 }
+              }
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+            >
+              {/* Kolom Kiri (~65%): Kamera Live + HUD + Kontrol */}
+              <div className="lg:col-span-7 xl:col-span-8">
+                <PixelWindow
+                  title="KAMERA_SOLO.EXE"
+                  rightSlot={
+                    <span className="border-2 border-border-strong bg-primary-container px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface">
+                      POSE {Math.min(capturedCount + 1, totalPoses)}/{totalPoses}
+                    </span>
+                  }
+                  bodyClassName="bg-surface-elevated p-4 sm:p-5"
+                >
+                  <div className="space-y-3.5">
+                    {/* Viewfinder Kanvas 4:3 (ukuran pas above-the-fold di desktop 1440x900) */}
+                    <div className="relative mx-auto aspect-[4/3] w-full max-w-[540px] overflow-hidden border-2 border-border-strong bg-on-surface shadow-pixel-sm">
+                      <canvas
+                        ref={viewfinderCanvasRef}
+                        width={640}
+                        height={480}
+                        aria-label="Pratinjau kamera langsung Studio Solo"
+                        className="block h-full w-full object-cover"
+                      />
+
+                      {/* HUD Pojok Kiri Atas (titik status solid tenang — tidak kelap-kelip) */}
+                      <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-surface-elevated/95 px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+                          <span
+                            aria-hidden="true"
+                            className="inline-block h-2 w-2 border border-border-strong bg-tertiary"
+                          />
+                          {isDemoCamera
+                            ? "DEMO LIVE"
+                            : cameraReady
+                              ? "KAMERA LIVE"
+                              : "MENYIAPKAN..."}
+                        </span>
+
+                        {transforms.bgRemovalEnabled ? (
+                          <span className="border-2 border-border-strong bg-tertiary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface">
+                            AI BG:{" "}
+                            {segmenterStatus === "ready"
+                              ? "AKTIF"
+                              : segmenterStatus === "loading"
+                                ? "MEMUAT"
+                                : "OFFLINE"}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* Placeholder jika kamera belum siap & modal ditutup */}
+                      {!cameraReady && !isDemoCamera ? (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
+                          <Image
+                            src="/icons/pixel/camera.svg"
+                            alt=""
+                            width={36}
+                            height={36}
+                            className="h-9 w-9"
+                          />
+                          <p className="font-headline text-sm font-bold text-on-surface">
+                            KAMERA BELUM AKTIF
+                          </p>
+                          <div className="flex flex-wrap justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setCameraModalOpen(true)}
+                              className="btn-arcade min-h-[44px] bg-primary px-4 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-sm"
+                            >
+                              Aktifkan Kamera
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleUseDemoCamera}
+                              className="btn-arcade min-h-[44px] bg-secondary px-4 py-2 font-headline text-xs font-bold text-on-secondary shadow-pixel-sm"
+                            >
+                              Pakai Mode Demo
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {/* Overlay Countdown 5-4-3-2-1, REC GIF & Shutter Flash */}
+                      <CountdownOverlay
+                        countdownValue={countdownValue}
+                        shutterFlash={shutterFlash}
+                        isRecordingClip={isRecordingClip}
+                        activePoseNumber={Math.min(
+                          currentPoseIndex + 1,
+                          totalPoses,
+                        )}
+                        totalPoses={totalPoses}
+                      />
+                    </div>
+
+                    {/* Toolbar Kontrol Kamera */}
+                    <CameraControls
+                      transforms={transforms}
+                      captureStatus={captureStatus}
+                      capturedCount={capturedCount}
+                      totalPoses={totalPoses}
+                      segmenterStatus={segmenterStatus}
+                      cameraCount={cameraDevices.length}
+                      isDemoCamera={isDemoCamera}
+                      onToggleMirror={() =>
+                        updateTransforms({ mirror: !transforms.mirror })
+                      }
+                      onToggleBgRemoval={() =>
+                        updateTransforms({
+                          bgRemovalEnabled: !transforms.bgRemovalEnabled,
+                        })
+                      }
+                      onScaleChange={(scale) => updateTransforms({ scale })}
+                      onSwitchCamera={handleSwitchCamera}
+                      onStartCapture={handleStartCapture}
+                      onRetakeAll={handleRetakeAll}
+                      onContinueToBackground={() => {
+                        setStepDirection(1);
+                        setStep(3);
+                      }}
+                    />
+                  </div>
+                </PixelWindow>
+              </div>
+
+              {/* Kolom Kanan (~35%): STRIP_KAMU.EXE Progres Slot Dinamis */}
+              <div className="lg:col-span-5 xl:col-span-4">
+                <StripProgressPanel
+                  gridCols={gridCols}
+                  gridRows={gridRows}
+                  frameStyle={frameStyle}
+                  thumbnailUrls={thumbnailUrls}
+                  activePoseIndex={currentPoseIndex}
+                  isCapturing={
+                    captureStatus === "countdown" ||
+                    captureStatus === "capturing"
+                  }
+                  onRetakeSinglePose={handleRetakeSinglePose}
+                  onContinueToBackground={() => {
+                    setStepDirection(1);
+                    setStep(3);
+                  }}
+                />
+              </div>
+            </motion.section>
+          ) : (
+            <motion.section
+              key="studio-step-3"
+              aria-label="Langkah 3: Atur Background Gabungan"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: stepDirection * 24 }
+              }
+              animate={{ opacity: 1, x: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: stepDirection * -20 }
+              }
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+            >
+              <BackgroundPicker
+                gridCols={gridCols}
+                gridRows={gridRows}
+                frameStyle={frameStyle}
+                bgType={bgType}
+                bgValue={bgValue}
+                filter={filter}
+                poses={currentPoses}
+                hasTransparency={hasTransparency}
+                isProcessing={captureStatus === "processing"}
+                onSelectBackground={setBackground}
+                onSelectFilter={setFilter}
+                onBackToRetake={handleRetakeAll}
+                onSaveAndProcess={handleSaveAndProcess}
+              />
+            </motion.section>
+          )}
+        </AnimatePresence>
+      </main>
+
+      <Footer />
+
+      {/* Pop-up Kit 16-bit (Figma 13:1505) */}
+      <CameraPermissionModal
+        open={cameraModalOpen}
+        mode={cameraModalMode}
+        errorMessage={cameraError}
+        onRequestCamera={() => void startCamera()}
+        onUseDemoCamera={handleUseDemoCamera}
+        onClose={() => setCameraModalOpen(false)}
+      />
+
+      <ExitConfirmModal
+        open={exitModalOpen}
+        capturedCount={capturedCount}
+        onCancel={() => setExitModalOpen(false)}
+        onConfirmExit={handleConfirmExit}
+      />
+
+      <RenderProgressModal
+        open={renderModalOpen}
+        stage={renderStage}
+        percent={renderPercent}
+        stageLabel={renderStageLabel}
+        errorMessage={renderError}
+        localExport={localExport}
+        onRetryUpload={handleRetryUpload}
+        onClose={() => setRenderModalOpen(false)}
+      />
+    </div>
+  );
+}

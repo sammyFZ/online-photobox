@@ -53,7 +53,7 @@ export default function HomePage() {
                   alt=""
                   width={12}
                   height={12}
-                  className="animate-arcade-led h-3 w-3 shrink-0"
+                  className="h-3 w-3 shrink-0"
                 />
                 <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                   16-BIT PHOTOBOX • SOLO &amp; DUO

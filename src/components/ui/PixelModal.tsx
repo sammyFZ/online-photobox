@@ -11,6 +11,7 @@ import { PixelWindow } from "./PixelWindow";
 export interface PixelModalProps {
   open: boolean;
   title: string;
+  liveLed?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -22,6 +23,7 @@ export interface PixelModalProps {
 export function PixelModal({
   open,
   title,
+  liveLed = false,
   onClose,
   children,
 }: PixelModalProps) {
@@ -74,6 +76,8 @@ export function PixelModal({
           >
             <PixelWindow
               title={title}
+              liveLed={liveLed}
+              showCursor
               rightSlot={
                 <button
                   type="button"

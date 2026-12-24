@@ -162,7 +162,6 @@ export function TemplatesCatalogClient() {
         >
           <PixelWindow
             title="PRATINJAU_KATALOG.EXE"
-            liveLed
             showCursor
             rightSlot={
               <div className="flex items-center gap-1.5">

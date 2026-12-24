@@ -25,7 +25,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
 import { HistorySessionCard } from "./HistorySessionCard";
 import {
-  HistoryAuthRequiredCard,
   HistoryEmptyState,
   HistorySkeletonGrid,
 } from "./HistoryStates";
@@ -140,6 +139,13 @@ export function HistoryClient() {
     void loadHistory(page, modeFilter);
   }, [loadHistory, page, modeFilter]);
 
+  // Jika user langsung mengetik URL /history tanpa login, arahkan ke /login (tidak membuka panel riwayat)
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/login?next=%2Fhistory");
+    }
+  }, [status, router]);
+
   const userHandle = useMemo(() => {
     if (!user) return "AKUN";
     const raw = user.displayName?.trim() || user.email.split("@")[0] || "AKUN";
@@ -212,6 +218,26 @@ export function HistoryClient() {
     }
   }
 
+  if (status === "unauthenticated") {
+    return (
+      <div className="mx-auto flex min-h-[55vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6">
+        <div className="border-2 border-border-strong bg-surface-elevated px-6 py-4 shadow-pixel-md">
+          <p className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
+            MENGARAHKAN KE HALAMAN MASUK...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "loading") {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
+        <HistorySkeletonGrid />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
       {/* Page Heading & Active Account Badge */}
@@ -243,7 +269,7 @@ export function HistoryClient() {
               <div className="inline-flex min-h-[44px] flex-1 items-center gap-2 border-2 border-border-strong bg-secondary px-3.5 py-2 shadow-pixel-sm sm:flex-initial">
                 <span
                   aria-hidden="true"
-                  className="animate-arcade-led inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
+                  className="inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
                 />
                 <span className="truncate font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                   @{userHandle}
@@ -263,13 +289,9 @@ export function HistoryClient() {
       </motion.div>
 
       {/* Main Content Area by Status */}
-      {status === "loading" ? (
-        <HistorySkeletonGrid />
-      ) : status === "unauthenticated" ? (
-        <HistoryAuthRequiredCard />
-      ) : status === "error" ? (
+      {status === "error" ? (
         <div className="mx-auto w-full max-w-lg py-6">
-          <PixelWindow title="GALAT_RIWAYAT.EXE" liveLed>
+          <PixelWindow title="GALAT_RIWAYAT.EXE">
             <div className="flex flex-col items-center gap-4 text-center">
               <Image
                 src="/icons/pixel/alert.svg"
