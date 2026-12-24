@@ -24,6 +24,7 @@ export interface NavbarProps {
   variant?: "landing" | "subpage";
   backLabel?: string;
   backHref?: string;
+  activePage?: "history";
 }
 
 const LANDING_SECTION_IDS = ["tentang", "pilihan-strip", "panduan"] as const;
@@ -38,6 +39,7 @@ export function Navbar({
   variant = "landing",
   backLabel = "← Beranda",
   backHref = "/",
+  activePage,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [islandMenuOpen, setIslandMenuOpen] = useState(false);
@@ -168,15 +170,24 @@ export function Navbar({
             aria-label="Navigasi utama"
             className="hidden items-center gap-3 md:flex lg:gap-4"
           >
-            {navLinks.map((link) => (
-              <Link
-                key={link.href + link.label}
-                href={link.href}
-                className="inline-flex min-h-[44px] items-center px-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors duration-150 hover:text-primary"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const isActiveHistory =
+                activePage === "history" && link.href === "/history";
+              return (
+                <Link
+                  key={link.href + link.label}
+                  href={link.href}
+                  aria-current={isActiveHistory ? "page" : undefined}
+                  className={`inline-flex min-h-[44px] items-center px-2.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors duration-150 ${
+                    isActiveHistory
+                      ? "border-2 border-border-strong bg-secondary shadow-pixel-sm"
+                      : "hover:text-primary"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
 
             {userBadgeLabel ? (
               <PixelButton href="/history" variant="secondary" size="sm">
