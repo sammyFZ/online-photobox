@@ -44,6 +44,7 @@ export function StripProgressPanel({
   return (
     <PixelWindow
       title="STRIP_KAMU.EXE"
+      liveLed={isCapturing}
       rightSlot={
         <span className="border-2 border-border-strong bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-on-secondary">
           {capturedCount}/{totalPoses}

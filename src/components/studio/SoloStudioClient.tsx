@@ -335,6 +335,8 @@ export function SoloStudioClient() {
   const capturedCount = Object.keys(thumbnailUrls).length;
   const frameMeta = getFrameStyleById(frameStyle);
   const activeStep: 2 | 3 = step === 3 ? 3 : 2;
+  const isTakingPhoto =
+    captureStatus === "countdown" || captureStatus === "capturing";
 
   const revokeAllThumbnails = useCallback(() => {
     for (const url of Object.values(thumbnailUrlsRef.current)) {
@@ -1287,6 +1289,7 @@ export function SoloStudioClient() {
               <div className="lg:col-span-7 xl:col-span-8">
                 <PixelWindow
                   title="KAMERA_SOLO.EXE"
+                  liveLed={isTakingPhoto}
                   rightSlot={
                     <span className="border-2 border-border-strong bg-primary-container px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface">
                       POSE {Math.min(capturedCount + 1, totalPoses)}/{totalPoses}
@@ -1305,18 +1308,22 @@ export function SoloStudioClient() {
                         className="block h-full w-full object-cover"
                       />
 
-                      {/* HUD Pojok Kiri Atas (titik status solid tenang — tidak kelap-kelip) */}
+                      {/* HUD Pojok Kiri Atas (tenang saat idle, berkedip hidup saat take foto) */}
                       <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-surface-elevated/95 px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
                           <span
                             aria-hidden="true"
-                            className="inline-block h-2 w-2 border border-border-strong bg-tertiary"
+                            className={`inline-block h-2 w-2 border border-border-strong bg-tertiary ${
+                              isTakingPhoto ? "animate-arcade-led" : ""
+                            }`}
                           />
-                          {isDemoCamera
-                            ? "DEMO LIVE"
-                            : cameraReady
-                              ? "KAMERA LIVE"
-                              : "MENYIAPKAN..."}
+                          {isTakingPhoto
+                            ? "TAKE FOTO"
+                            : isDemoCamera
+                              ? "DEMO LIVE"
+                              : cameraReady
+                                ? "KAMERA LIVE"
+                                : "MENYIAPKAN..."}
                         </span>
 
                         {transforms.bgRemovalEnabled ? (
@@ -1414,10 +1421,7 @@ export function SoloStudioClient() {
                   frameStyle={frameStyle}
                   thumbnailUrls={thumbnailUrls}
                   activePoseIndex={currentPoseIndex}
-                  isCapturing={
-                    captureStatus === "countdown" ||
-                    captureStatus === "capturing"
-                  }
+                  isCapturing={isTakingPhoto}
                   onRetakeSinglePose={handleRetakeSinglePose}
                   onContinueToBackground={() => {
                     setStepDirection(1);
