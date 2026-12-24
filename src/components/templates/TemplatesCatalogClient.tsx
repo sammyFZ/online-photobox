@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { FrameMiniThumbnail, StripPreview } from "@/components/studio/StripPreview";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { PixelReveal } from "@/components/ui/PixelReveal";
+import { PixelSelect, type PixelSelectOption } from "@/components/ui/PixelSelect";
 import { PixelWindow } from "@/components/ui/PixelWindow";
 import { GRID_DESCRIPTIONS } from "@/lib/canvas/frame-catalog";
 import {
@@ -24,7 +25,12 @@ import {
   type GridPreset,
   type GridRows,
 } from "@/lib/canvas/grid-layout";
-import { EASE_OUT, SPRING_SNAPPY, TRANSITION_UI } from "@/lib/motion/presets";
+import {
+  EASE_OUT,
+  SPRING_PLAYFUL,
+  SPRING_SNAPPY,
+  TRANSITION_UI,
+} from "@/lib/motion/presets";
 import { useBoothStore } from "@/stores/useBoothStore";
 
 const DEFAULT_CATALOG_GRID: GridPreset = {
@@ -35,9 +41,17 @@ const DEFAULT_CATALOG_GRID: GridPreset = {
   label: "2×2 Grid",
 };
 
+const CATEGORY_SWATCHES: Record<"Semua" | FrameCategory, string> = {
+  Semua: "#FF9EC4",
+  Sakura: "#FFD1E3",
+  Retro: "#FFE066",
+  Minimalis: "#B9F6D8",
+};
+
 /**
  * Katalog interaktif ukuran grid (`1x1` - `2x3`) & 6 template bingkai
- * beserta filter kategori (`Semua`, `Sakura`, `Retro`, `Minimalis`).
+ * dengan `PixelSelect` 16-bit, pratinjau 3D interaktif, tombol acak cepat,
+ * dan transisi koleksi yang responsif.
  */
 export function TemplatesCatalogClient() {
   const router = useRouter();
@@ -50,6 +64,22 @@ export function TemplatesCatalogClient() {
   );
   const [selectedFrameId, setSelectedFrameId] = useState<FrameStyleId>(
     DEFAULT_FRAME_STYLE_ID,
+  );
+  const [previewMode, setPreviewMode] = useState<"photos" | "placeholders">(
+    "photos",
+  );
+
+  const categoryOptions = useMemo<
+    PixelSelectOption<"Semua" | FrameCategory>[]
+  >(
+    () =>
+      FRAME_CATEGORIES.map((cat) => ({
+        value: cat,
+        label: cat === "Semua" ? "Semua Kategori" : cat,
+        swatchHex: CATEGORY_SWATCHES[cat],
+        badge: `${getFrameStylesByCategory(cat).length}`,
+      })),
+    [],
   );
 
   const filteredFrames = useMemo(
@@ -70,6 +100,16 @@ export function TemplatesCatalogClient() {
     }
   }
 
+  function handleRandomize() {
+    const nextGrid =
+      GRID_PRESETS[Math.floor(Math.random() * GRID_PRESETS.length)] ??
+      DEFAULT_CATALOG_GRID;
+    const pool = filteredFrames.length > 0 ? filteredFrames : getFrameStylesByCategory("Semua");
+    const nextFrame = pool[Math.floor(Math.random() * pool.length)] ?? activeFrame;
+    setSelectedGrid(nextGrid);
+    setSelectedFrameId(nextFrame.id);
+  }
+
   function handleStartPhotobox() {
     setStoreGrid(selectedGrid.cols as GridCols, selectedGrid.rows as GridRows);
     setStoreFrame(selectedFrameId);
@@ -78,12 +118,12 @@ export function TemplatesCatalogClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:px-6 lg:gap-12 lg:py-10">
-      {/* Header Intro + Filter Kategori */}
+      {/* Header Intro + PixelSelect Filter Kategori */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: EASE_OUT }}
-        className="flex flex-col items-start justify-between gap-6 border-b-2 border-border-strong pb-6 md:flex-row md:items-end"
+        transition={{ duration: 0.32, ease: EASE_OUT }}
+        className="flex flex-col items-start justify-between gap-6 border-b-2 border-dashed border-border-subtle pb-6 md:flex-row md:items-end"
       >
         <div className="max-w-2xl space-y-2">
           <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
@@ -97,60 +137,83 @@ export function TemplatesCatalogClient() {
           </p>
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <label
-            htmlFor="catalog-category-filter"
-            className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted"
-          >
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+          <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
             KATEGORI:
-          </label>
-          <div className="relative flex-1 sm:w-52 sm:flex-initial">
-            <select
-              id="catalog-category-filter"
-              value={category}
-              onChange={(e) =>
-                handleCategoryChange(e.target.value as "Semua" | FrameCategory)
-              }
-              className="min-h-[44px] w-full cursor-pointer appearance-none border-2 border-border-strong bg-surface-elevated py-2.5 pr-10 pl-4 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
-            >
-              {FRAME_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat === "Semua" ? "Semua Kategori" : cat}
-                </option>
-              ))}
-            </select>
-            <Image
-              src="/icons/pixel/chevron-down.svg"
-              alt=""
-              width={18}
-              height={18}
-              className="pointer-events-none absolute top-1/2 right-3 h-[18px] w-[18px] -translate-y-1/2"
-            />
-          </div>
+          </span>
+          <PixelSelect
+            id="catalog-category-filter"
+            ariaLabel="Filter kategori bingkai"
+            value={category}
+            options={categoryOptions}
+            onChange={handleCategoryChange}
+            className="min-w-[200px] flex-1 sm:w-56 sm:flex-initial"
+          />
         </div>
       </motion.div>
 
-      {/* Bagian 1: Pratinjau Interaktif + Daftar Ukuran Grid */}
+      {/* Bagian 1: Pratinjau Interaktif 3D + Daftar Ukuran Grid */}
       <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-5">
+        <motion.div
+          initial={{ opacity: 0, x: -18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.36, delay: 0.06, ease: EASE_OUT }}
+          className="lg:col-span-5"
+        >
           <PixelWindow
             title="PRATINJAU_KATALOG.EXE"
             liveLed
             showCursor
             rightSlot={
-              <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
-                {selectedGrid.cols}×{selectedGrid.rows}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewMode((prev) =>
+                      prev === "photos" ? "placeholders" : "photos",
+                    )
+                  }
+                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
+                >
+                  {previewMode === "photos" ? "GRID" : "FOTO"}
+                </button>
+                <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                  {selectedGrid.cols}×{selectedGrid.rows}
+                </span>
+              </div>
             }
-            bodyClassName="flex min-h-[300px] items-center justify-center bg-surface-tinted px-6 py-8"
+            bodyClassName="bg-pixel-checker flex min-h-[300px] items-center justify-center px-6 py-8"
             footerSlot={
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="text-xs font-medium text-on-surface-muted">
-                  Output: PNG Strip &amp; Dual-GIF {gifSeconds} dtk
-                </span>
-                <span className="font-headline text-xs font-bold tracking-[0.06em] text-tertiary">
-                  GRATIS
-                </span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={`${selectedGrid.id}-${gifSeconds}`}
+                    initial={{ opacity: 0, y: 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -3 }}
+                    transition={{ duration: 0.14, ease: EASE_OUT }}
+                    className="text-xs font-medium text-on-surface-muted"
+                  >
+                    Output: PNG Strip &amp; Dual-GIF{" "}
+                    <strong className="font-mono font-semibold text-primary">
+                      {gifSeconds} dtk
+                    </strong>
+                  </motion.span>
+                </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={handleRandomize}
+                  className="inline-flex cursor-pointer items-center gap-1 border border-border-strong bg-primary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-primary-container hover:bg-secondary"
+                >
+                  <Image
+                    src="/icons/pixel/spark-star.svg"
+                    alt=""
+                    width={12}
+                    height={12}
+                    className="h-3 w-3 shrink-0"
+                  />
+                  ACAK
+                </button>
               </div>
             }
           >
@@ -158,15 +221,21 @@ export function TemplatesCatalogClient() {
               gridCols={selectedGrid.cols as GridCols}
               gridRows={selectedGrid.rows as GridRows}
               frameStyle={selectedFrameId}
-              mode="photos"
+              mode={previewMode}
               footerLeft={activeFrame.name.toUpperCase()}
               footerRight={`${selectedGrid.poseCount} POSE`}
               animateChange
+              interactiveTilt
             />
           </PixelWindow>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <motion.div
+          initial={{ opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.36, delay: 0.1, ease: EASE_OUT }}
+          className="flex flex-col gap-4 lg:col-span-7"
+        >
           <div className="space-y-1">
             <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
               1. UKURAN STRIP YANG TERSEDIA (1×1 — 2×3)
@@ -189,7 +258,7 @@ export function TemplatesCatalogClient() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedGrid(preset)}
-                  className={`btn-arcade relative flex min-h-[68px] w-full items-center justify-between gap-3 bg-surface-elevated px-4 py-2.5 text-left ${
+                  className={`btn-arcade pixel-card-lift relative flex min-h-[68px] w-full items-center justify-between gap-3 bg-surface-elevated px-4 py-2.5 text-left ${
                     isSelected ? "shadow-pixel-sm" : ""
                   }`}
                 >
@@ -220,18 +289,21 @@ export function TemplatesCatalogClient() {
               );
             })}
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Bagian 2: Koleksi Template Bingkai */}
-      <section className="flex flex-col gap-6 border-t-2 border-dashed border-border-strong pt-8">
+      <PixelReveal
+        variant="pop"
+        className="flex flex-col gap-6 border-t-2 border-dashed border-border-subtle pt-8"
+      >
         <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
           <div className="space-y-1">
             <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
               2. KOLEKSI TEMPLATE BINGKAI
             </h2>
             <p className="text-sm font-medium text-on-surface-muted">
-              Dimuat dinamis dari koleksi aset template DuoSnap. Klik bingkai untuk mencobanya di pratinjau.
+              Dimuat dinamis dari koleksi aset template DuoSnap. Klik bingkai untuk langsung mencobanya di pratinjau.
             </p>
           </div>
           <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
@@ -250,25 +322,32 @@ export function TemplatesCatalogClient() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedFrameId(frame.id)}
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
                   transition={TRANSITION_UI}
-                  className={`btn-arcade pixel-card-lift flex flex-col items-stretch justify-between gap-2.5 p-2.5 text-left ${
-                    isSelected
-                      ? "bg-primary-container shadow-pixel-md"
-                      : "bg-surface-elevated"
+                  className={`btn-arcade pixel-card-lift group relative flex flex-col items-stretch justify-between gap-2.5 bg-surface-elevated p-2.5 text-left ${
+                    isSelected ? "shadow-pixel-md" : ""
                   }`}
                 >
+                  {isSelected ? (
+                    <motion.span
+                      layoutId="catalog-frame-selected"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-primary-container"
+                    />
+                  ) : null}
+
                   <FrameMiniThumbnail
                     gridCols={selectedGrid.cols as GridCols}
                     gridRows={selectedGrid.rows as GridRows}
                     frameStyle={frame.id}
                     showWatermark
-                    className="w-full"
+                    className="relative z-10 w-full"
                   />
 
-                  <div className="flex flex-col gap-1">
+                  <div className="relative z-10 flex flex-col gap-1">
                     <span className="font-headline text-[11px] leading-snug font-bold tracking-[0.04em] text-on-surface">
                       {frame.name}
                     </span>
@@ -281,10 +360,19 @@ export function TemplatesCatalogClient() {
                         {frame.category}
                       </span>
                       {isSelected ? (
-                        <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary">
+                        <motion.span
+                          initial={{ scale: 0.9, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={SPRING_PLAYFUL}
+                          className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary"
+                        >
                           ✓ AKTIF
+                        </motion.span>
+                      ) : (
+                        <span className="font-headline text-[10px] font-bold text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                          COBA →
                         </span>
-                      ) : null}
+                      )}
                     </div>
                   </div>
                 </motion.button>
@@ -292,7 +380,7 @@ export function TemplatesCatalogClient() {
             })}
           </AnimatePresence>
         </div>
-      </section>
+      </PixelReveal>
 
       {/* Banner CTA Bawah */}
       <PixelReveal variant="slide-right">
@@ -302,7 +390,11 @@ export function TemplatesCatalogClient() {
               SUDAH NEMU STRIP FAVORITMU?
             </h2>
             <p className="text-sm font-medium text-on-surface-muted">
-              Masuk ke ruang photobox untuk memilih mode Solo atau Duo dan mulai sesi fotomu sekarang.
+              Masuk ke ruang photobox dengan{" "}
+              <strong className="font-bold text-on-surface">
+                {selectedGrid.cols}×{selectedGrid.rows} {activeFrame.name}
+              </strong>{" "}
+              untuk memilih mode Solo atau Duo sekarang.
             </p>
           </div>
 
