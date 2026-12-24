@@ -4,6 +4,7 @@ import {
   Plus_Jakarta_Sans,
   JetBrains_Mono,
 } from "next/font/google";
+import { MotionProvider } from "@/components/ui/MotionProvider";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
 
@@ -42,7 +43,9 @@ export default function RootLayout({
       className={`${silkscreen.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-pixel-dots min-h-dvh antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <MotionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

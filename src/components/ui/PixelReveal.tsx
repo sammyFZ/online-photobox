@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
+import { SPRING_SCROLL_REVEAL } from "@/lib/motion/presets";
 
 export type PixelRevealVariant =
   | "pop"
   | "step-up"
   | "slide-left"
-  | "slide-right"
-  | "swirl";
+  | "slide-right";
 
 export interface PixelRevealProps {
   children: ReactNode;
@@ -16,18 +17,20 @@ export interface PixelRevealProps {
   className?: string;
 }
 
-const VARIANT_CLASSES: Record<PixelRevealVariant, string> = {
-  pop: "animate-pixel-pop",
-  "step-up": "animate-pixel-step-in",
-  "slide-left": "animate-pixel-slide-left",
-  "slide-right": "animate-pixel-slide-right",
-  swirl: "animate-pixel-swirl-in",
+const INITIAL_BY_VARIANT: Record<
+  PixelRevealVariant,
+  { opacity: number; x?: number; y?: number; scale?: number }
+> = {
+  pop: { opacity: 0, y: 32, scale: 0.94 },
+  "step-up": { opacity: 0, y: 36, scale: 0.97 },
+  "slide-left": { opacity: 0, x: -34, y: 12 },
+  "slide-right": { opacity: 0, x: 34, y: 12 },
 };
 
 /**
- * Pembungkus scroll-reveal 16-bit berbasis IntersectionObserver.
- * Hanya memicu animasi saat elemen benar-benar masuk viewport (tanpa timer paksa),
- * dan langsung menampilkan isi saat `prefers-reduced-motion` aktif.
+ * Pembungkus scroll-reveal ekspresif bergaya 16-bit arcade berbasis Motion (`whileInView`).
+ * Menggunakan spring arcade agar terasa hidup saat pengguna menggulir halaman,
+ * dan otomatis meredam gerakan saat `prefers-reduced-motion` aktif.
  */
 export function PixelReveal({
   children,
@@ -35,66 +38,18 @@ export function PixelReveal({
   delayMs = 0,
   className = "",
 }: PixelRevealProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReduced || typeof IntersectionObserver === "undefined") {
-      setRevealed(true);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el) {
-      setRevealed(true);
-      return;
-    }
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
-      setRevealed(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setRevealed(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      {
-        threshold: 0.12,
-        rootMargin: "0px 0px -36px 0px",
-      },
-    );
-
-    observer.observe(el);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const animClass = VARIANT_CLASSES[variant];
-
   return (
-    <div
-      ref={ref}
-      style={revealed && delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
-      className={`${revealed ? animClass : "opacity-0"} ${className}`.trim()}
+    <motion.div
+      initial={INITIAL_BY_VARIANT[variant]}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        ...SPRING_SCROLL_REVEAL,
+        delay: delayMs / 1000,
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

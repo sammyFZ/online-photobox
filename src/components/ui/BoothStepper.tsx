@@ -1,3 +1,7 @@
+"use client";
+
+import { motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion/presets";
 import type { BoothStep } from "@/stores/useBoothStore";
 
 const BOOTH_STEPS: readonly { step: BoothStep; label: string }[] = [
@@ -14,7 +18,8 @@ export interface BoothStepperProps {
 
 /**
  * Indikator 4 langkah baku DuoSnap (`1. PILIH FRAME` -> `4. HASIL`).
- * Mengikuti desain Figma `13:782`: langkah aktif memakai aksen kuning `#FFE066`.
+ * Mengikuti desain Figma `13:782`: langkah aktif memakai aksen kuning `#FFE066`
+ * dengan transisi geser `layoutId` antar langkah.
  */
 export function BoothStepper({
   activeStep,
@@ -34,7 +39,7 @@ export function BoothStepper({
             "border-2 border-border-subtle bg-surface text-on-surface-muted";
           if (isActive) {
             stepClasses =
-              "animate-pixel-pop border-2 border-border-strong bg-secondary text-on-secondary shadow-pixel-sm";
+              "border-2 border-border-strong text-on-secondary shadow-pixel-sm";
           } else if (isCompleted) {
             stepClasses =
               "border-2 border-border-strong bg-tertiary-container text-on-surface";
@@ -44,9 +49,19 @@ export function BoothStepper({
             <li key={item.step} className="flex items-center gap-1.5 sm:gap-2">
               <span
                 aria-current={isActive ? "step" : undefined}
-                className={`inline-flex min-h-[32px] items-center px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] ${stepClasses}`}
+                className={`relative inline-flex min-h-[32px] items-center px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] ${stepClasses}`}
               >
-                {isCompleted ? `✓ ${item.label}` : item.label}
+                {isActive ? (
+                  <motion.span
+                    layoutId="booth-stepper-active"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-secondary"
+                  />
+                ) : null}
+                <span className="relative z-10">
+                  {isCompleted ? `✓ ${item.label}` : item.label}
+                </span>
               </span>
               {idx < BOOTH_STEPS.length - 1 ? (
                 <span

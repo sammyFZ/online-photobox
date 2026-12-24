@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { FrameMiniThumbnail, StripPreview } from "@/components/studio/StripPreview";
 import { BoothStepper } from "@/components/ui/BoothStepper";
@@ -27,6 +28,7 @@ import {
   type GridPreset,
   type GridRows,
 } from "@/lib/canvas/grid-layout";
+import { EASE_OUT, SPRING_SNAPPY, TRANSITION_UI } from "@/lib/motion/presets";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
 import { type BoothMode, useBoothStore } from "@/stores/useBoothStore";
 
@@ -44,7 +46,7 @@ function parseGridParam(raw: string | null): { cols: GridCols; rows: GridRows } 
 
 /**
  * Langkah 1: Pilih Mode (`Solo` / `Duo`) + Matriks 36 Kombinasi (`6 grid x 6 template`)
- * berpaginasi + pembuatan room Duo via `POST /api/rooms`.
+ * berpaginasi searah + pembuatan room Duo via `POST /api/rooms`.
  */
 export function CreateRoomClient() {
   const router = useRouter();
@@ -68,6 +70,7 @@ export function CreateRoomClient() {
     "Semua",
   );
   const [page, setPage] = useState(1);
+  const [pageDirection, setPageDirection] = useState<1 | -1>(1);
   const [creatingRoom, setCreatingRoom] = useState(false);
 
   // Sinkronkan query params (?mode=, ?grid=, ?frame=) ke store saat masuk ke `/create`
@@ -109,6 +112,16 @@ export function CreateRoomClient() {
 
   function handleSelectMode(nextMode: BoothMode) {
     setStoreMode(nextMode);
+  }
+
+  function handlePrevPage() {
+    setPageDirection(-1);
+    setPage((prev) => Math.max(1, prev - 1));
+  }
+
+  function handleNextPage() {
+    setPageDirection(1);
+    setPage((prev) => Math.min(paginated.totalPages, prev + 1));
   }
 
   async function handleCopyRoomCode() {
@@ -199,12 +212,14 @@ export function CreateRoomClient() {
     }
   }
 
+  const pageSliceKey = `${paginated.page}-${gridFilter}-${categoryFilter}`;
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 lg:py-12">
-      {/* Page Heading + Room Code Pill */}
-      <div className="flex flex-col items-start justify-between gap-6 border-b-2 border-border-strong pb-6 lg:flex-row lg:items-end">
-        <div className="max-w-2xl space-y-2.5">
-          <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:py-8">
+      {/* Page Heading + Animated Room Code / Solo Pill */}
+      <div className="flex flex-col items-start justify-between gap-4 border-b-2 border-border-strong pb-4 lg:flex-row lg:items-end">
+        <div className="max-w-2xl space-y-1.5">
+          <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
             SOLO &amp; DUO • PERSIAPAN SESI
           </span>
           <h1 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
@@ -215,70 +230,83 @@ export function CreateRoomClient() {
           </p>
         </div>
 
-        {/* Room Code Pill */}
-        {storeMode === "duo" ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated py-1.5 pr-1.5 pl-4 shadow-pixel-sm sm:w-auto">
-            <div className="flex items-center gap-2">
-              <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
-                KODE ROOM:
-              </span>
-              <span
-                className={`font-mono text-xs font-semibold tracking-[0.06em] ${
-                  roomCode ? "text-primary" : "text-on-surface-muted"
-                }`}
+        {/* Room Code Pill ↔ Solo Status Pill */}
+        <div className="w-full sm:w-auto">
+          <AnimatePresence mode="wait">
+            {storeMode === "duo" ? (
+              <motion.div
+                key="mode-pill-duo"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.15, ease: EASE_OUT }}
+                className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated py-1.5 pr-1.5 pl-4 shadow-pixel-sm sm:w-auto"
               >
-                {roomCode ? `#${roomCode}` : "OTOMATIS"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyRoomCode}
-              className="btn-arcade min-h-[36px] bg-secondary px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
-            >
-              SALIN
-            </button>
-          </div>
-        ) : (
-          <div className="inline-flex min-h-[44px] items-center border-2 border-border-strong bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
-            MODE SOLO • TANPA KODE ROOM
-          </div>
-        )}
+                <div className="flex items-center gap-2">
+                  <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
+                    KODE ROOM:
+                  </span>
+                  <span
+                    className={`font-mono text-xs font-semibold tracking-[0.06em] ${
+                      roomCode ? "text-primary" : "text-on-surface-muted"
+                    }`}
+                  >
+                    {roomCode ? `#${roomCode}` : "OTOMATIS"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyRoomCode}
+                  className="btn-arcade min-h-[36px] bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
+                >
+                  SALIN
+                </button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="mode-pill-solo"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.15, ease: EASE_OUT }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center border-2 border-border-strong bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm sm:w-auto"
+              >
+                MODE SOLO • TANPA KODE ROOM
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* 4-Step Booth Stepper */}
       <BoothStepper activeStep={1} />
 
-      {/* 2-Column Split Workspace */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Kiri: Pratinjau Frame + Mode Switcher + CTA */}
-        <div className="flex flex-col gap-4 lg:col-span-5">
+      {/* 2-Column Split Workspace (fitted cleanly above the fold on desktop) */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        {/* Kiri: Pratinjau Frame + Sliding Mode Switcher + CTA */}
+        <div className="flex flex-col gap-3.5 lg:col-span-5">
           <PixelWindow
             title="PRATINJAU_FRAME.EXE"
+            liveLed
             showCursor
             rightSlot={
               <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                 {storeCols}×{storeRows}
               </span>
             }
-            bodyClassName="flex min-h-[340px] items-center justify-center bg-surface-tinted px-6 py-10"
+            bodyClassName="flex min-h-[250px] items-center justify-center bg-surface-tinted px-5 py-6"
             footerSlot={
-              <div className="space-y-2 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
-                    FRAME TERPILIH:
-                  </span>
-                  <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
-                    {storeCols}×{storeRows} • {selectedFrameMeta.name}
-                  </span>
-                </div>
-                <p className="border-t-2 border-dashed border-border-subtle pt-2 text-xs leading-relaxed font-medium text-on-surface-muted">
-                  Pilih mode di bawah: ajak teman lewat kode room (Duo) atau foto sendiri (Solo).
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
+                  TERPILIH:
+                </span>
+                <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+                  {storeCols}×{storeRows} • {selectedFrameMeta.name}
+                </span>
               </div>
             }
           >
             <StripPreview
-              key={`${storeCols}x${storeRows}-${storeFrame}`}
               gridCols={storeCols}
               gridRows={storeRows}
               frameStyle={storeFrame}
@@ -289,7 +317,7 @@ export function CreateRoomClient() {
             />
           </PixelWindow>
 
-          {/* Toggle Mode Duo / Solo */}
+          {/* Sliding Arcade Toggle Mode Duo / Solo */}
           <div
             role="group"
             aria-label="Pilih mode sesi"
@@ -299,25 +327,33 @@ export function CreateRoomClient() {
               type="button"
               aria-pressed={storeMode === "duo"}
               onClick={() => handleSelectMode("duo")}
-              className={`min-h-[44px] cursor-pointer px-3 py-2.5 text-center font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors ${
-                storeMode === "duo"
-                  ? "bg-secondary"
-                  : "bg-surface-elevated hover:bg-surface-tinted"
-              }`}
+              className="relative min-h-[44px] cursor-pointer px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
             >
-              MODE: DUO (2 ORANG)
+              {storeMode === "duo" ? (
+                <motion.span
+                  layoutId="create-mode-thumb"
+                  transition={SPRING_SNAPPY}
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-secondary"
+                />
+              ) : null}
+              <span className="relative z-10">MODE: DUO (2 ORANG)</span>
             </button>
             <button
               type="button"
               aria-pressed={storeMode === "solo"}
               onClick={() => handleSelectMode("solo")}
-              className={`min-h-[44px] cursor-pointer border-l-2 border-border-strong px-3 py-2.5 text-center font-headline text-xs font-bold tracking-[0.06em] text-on-surface transition-colors ${
-                storeMode === "solo"
-                  ? "bg-secondary"
-                  : "bg-surface-elevated hover:bg-surface-tinted"
-              }`}
+              className="relative min-h-[44px] cursor-pointer border-l-2 border-border-strong px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
             >
-              MODE: SOLO (1 ORANG)
+              {storeMode === "solo" ? (
+                <motion.span
+                  layoutId="create-mode-thumb"
+                  transition={SPRING_SNAPPY}
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-secondary"
+                />
+              ) : null}
+              <span className="relative z-10">MODE: SOLO (1 ORANG)</span>
             </button>
           </div>
 
@@ -326,7 +362,7 @@ export function CreateRoomClient() {
             fullWidth
             loading={creatingRoom}
             onClick={handleEnterStudio}
-            className="py-4"
+            className="py-3.5"
           >
             {creatingRoom
               ? "Membuat Room Duo..."
@@ -336,15 +372,15 @@ export function CreateRoomClient() {
           </PixelButton>
         </div>
 
-        {/* Kanan: Picker 36 Kombinasi Berpaginasi */}
+        {/* Kanan: Picker 36 Kombinasi Berpaginasi Searah */}
         <section
           aria-label="Daftar pilihan frame"
           className="border-2 border-border-strong bg-surface-elevated shadow-pixel-lg lg:col-span-7"
         >
           {/* Picker Header + 2 Filter Dropdown */}
           <div className="space-y-3 border-b-2 border-border-strong bg-surface p-4">
-            <div>
-              <h2 className="font-headline text-[20px] leading-[1.25] text-on-surface">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
                 PILIH FRAME ROOM
               </h2>
               <p className="text-xs font-medium text-on-surface-muted">
@@ -362,9 +398,10 @@ export function CreateRoomClient() {
                   value={gridFilter}
                   onChange={(e) => {
                     setGridFilter(e.target.value as GridPreset["id"] | "all");
+                    setPageDirection(1);
                     setPage(1);
                   }}
-                  className="min-h-[44px] w-full appearance-none border-2 border-border-strong bg-surface-elevated py-2.5 pr-10 pl-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
+                  className="min-h-[44px] w-full cursor-pointer appearance-none border-2 border-border-strong bg-surface-elevated py-2 pr-10 pl-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
                 >
                   <option value="all">Semua Ukuran</option>
                   {GRID_PRESETS.map((preset) => (
@@ -393,9 +430,10 @@ export function CreateRoomClient() {
                     setCategoryFilter(
                       e.target.value as "Semua" | FrameCategory,
                     );
+                    setPageDirection(1);
                     setPage(1);
                   }}
-                  className="min-h-[44px] w-full appearance-none border-2 border-border-strong bg-surface-elevated py-2.5 pr-10 pl-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
+                  className="min-h-[44px] w-full cursor-pointer appearance-none border-2 border-border-strong bg-surface-elevated py-2 pr-10 pl-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
                 >
                   {FRAME_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -414,60 +452,71 @@ export function CreateRoomClient() {
             </div>
           </div>
 
-          {/* Grid 6 Kartu per Halaman */}
-          <div className="grid grid-cols-1 gap-4 bg-surface-tinted p-4 sm:grid-cols-2">
-            {paginated.items.map((combo, index) => {
-              const isSelected = combo.key === selectedKey;
-              return (
-                <button
-                  key={`${paginated.page}-${gridFilter}-${categoryFilter}-${combo.key}`}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setStoreGrid(combo.grid.cols, combo.grid.rows);
-                    setStoreFrame(combo.frame.id);
-                  }}
-                  style={{ animationDelay: `${index * 50}ms` }}
-                  className={`btn-arcade animate-pixel-swirl-in flex min-h-[76px] w-full items-center gap-3.5 p-2.5 text-left ${
-                    isSelected
-                      ? "bg-secondary shadow-pixel-md"
-                      : "bg-surface-elevated"
-                  }`}
-                >
-                  <FrameMiniThumbnail
-                    gridCols={combo.grid.cols}
-                    gridRows={combo.grid.rows}
-                    frameStyle={combo.frame.id}
-                    className="w-16 shrink-0"
-                  />
-
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate font-headline text-xs tracking-[0.05em] text-on-surface">
-                        {combo.frame.name}
-                      </span>
-                      <span className="shrink-0 border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface">
-                        {combo.grid.cols}×{combo.grid.rows}
-                      </span>
-                    </div>
-
-                    <p
-                      className={`text-xs font-medium ${
-                        isSelected ? "text-on-surface" : "text-on-surface-muted"
+          {/* Grid 6 Kartu per Halaman dengan Directional Slide Cepat */}
+          <div className="overflow-hidden bg-surface-tinted p-4">
+            <AnimatePresence mode="wait" custom={pageDirection}>
+              <motion.div
+                key={pageSliceKey}
+                custom={pageDirection}
+                initial={{ opacity: 0, x: pageDirection * 22 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: pageDirection * -14 }}
+                transition={TRANSITION_UI}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              >
+                {paginated.items.map((combo) => {
+                  const isSelected = combo.key === selectedKey;
+                  return (
+                    <button
+                      key={combo.key}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setStoreGrid(combo.grid.cols, combo.grid.rows);
+                        setStoreFrame(combo.frame.id);
+                      }}
+                      className={`btn-arcade flex min-h-[76px] w-full items-center gap-3 p-2.5 text-left ${
+                        isSelected
+                          ? "bg-secondary shadow-pixel-md"
+                          : "bg-surface-elevated"
                       }`}
                     >
-                      {combo.grid.poseCount} Pose • {combo.frame.category}
-                    </p>
+                      <FrameMiniThumbnail
+                        gridCols={combo.grid.cols}
+                        gridRows={combo.grid.rows}
+                        frameStyle={combo.frame.id}
+                        className="w-15 shrink-0"
+                      />
 
-                    {isSelected ? (
-                      <p className="pt-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
-                        ✓ DIPILIH
-                      </p>
-                    ) : null}
-                  </div>
-                </button>
-              );
-            })}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className="font-headline text-[11px] leading-snug font-bold tracking-[0.04em] text-on-surface">
+                            {combo.frame.name}
+                          </span>
+                          <span className="shrink-0 border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface">
+                            {combo.grid.cols}×{combo.grid.rows}
+                          </span>
+                        </div>
+
+                        <p
+                          className={`text-xs font-medium ${
+                            isSelected ? "text-on-surface" : "text-on-surface-muted"
+                          }`}
+                        >
+                          {combo.grid.poseCount} Pose • {combo.frame.category}
+                        </p>
+
+                        {isSelected ? (
+                          <p className="pt-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface">
+                            ✓ DIPILIH
+                          </p>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* Pagination Bar */}
@@ -480,7 +529,7 @@ export function CreateRoomClient() {
               <button
                 type="button"
                 disabled={!paginated.hasPrev}
-                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                onClick={handlePrevPage}
                 className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
               >
                 ← Prev
@@ -488,9 +537,7 @@ export function CreateRoomClient() {
               <button
                 type="button"
                 disabled={!paginated.hasNext}
-                onClick={() =>
-                  setPage((prev) => Math.min(paginated.totalPages, prev + 1))
-                }
+                onClick={handleNextPage}
                 className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
               >
                 Next →

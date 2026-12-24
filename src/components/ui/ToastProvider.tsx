@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import {
   createContext,
   useCallback,
@@ -10,6 +11,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  TRANSITION_OVERLAY_ENTER,
+  TRANSITION_OVERLAY_EXIT,
+} from "@/lib/motion/presets";
 
 export type ToastVariant = "success" | "info" | "warning" | "error";
 
@@ -111,45 +116,61 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-atomic="false"
         className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
       >
-        {toasts.map((item) => {
-          const meta = VARIANT_META[item.variant];
-          return (
-            <div
-              key={item.id}
-              role={item.variant === "error" ? "alert" : "status"}
-              className="animate-pixel-toast pointer-events-auto flex items-center justify-between gap-3 border-2 border-border-strong bg-surface-elevated p-3.5 shadow-pixel-md"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-xs font-bold ${meta.badgeBg} ${meta.badgeText}`}
-                >
-                  {meta.glyph}
-                </span>
-                <div className="min-w-0">
-                  <p
-                    className={`font-headline text-xs font-bold tracking-[0.05em] ${meta.titleColor}`}
-                  >
-                    {item.title}
-                  </p>
-                  {item.description ? (
-                    <p className="mt-0.5 text-xs font-medium text-on-surface-muted">
-                      {item.description}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => dismissToast(item.id)}
-                aria-label="Tutup notifikasi"
-                className="btn-arcade flex h-9 min-h-[36px] w-9 shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
+        <AnimatePresence mode="popLayout">
+          {toasts.map((item) => {
+            const meta = VARIANT_META[item.variant];
+            return (
+              <motion.div
+                layout
+                key={item.id}
+                role={item.variant === "error" ? "alert" : "status"}
+                initial={{ opacity: 0, x: 24, scale: 0.96 }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                  scale: 1,
+                  transition: TRANSITION_OVERLAY_ENTER,
+                }}
+                exit={{
+                  opacity: 0,
+                  x: 24,
+                  scale: 0.97,
+                  transition: TRANSITION_OVERLAY_EXIT,
+                }}
+                className="pointer-events-auto flex items-center justify-between gap-3 border-2 border-border-strong bg-surface-elevated p-3.5 shadow-pixel-md"
               >
-                ×
-              </button>
-            </div>
-          );
-        })}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-xs font-bold ${meta.badgeBg} ${meta.badgeText}`}
+                  >
+                    {meta.glyph}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`font-headline text-xs font-bold tracking-[0.05em] ${meta.titleColor}`}
+                    >
+                      {item.title}
+                    </p>
+                    {item.description ? (
+                      <p className="mt-0.5 text-xs font-medium text-on-surface-muted">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(item.id)}
+                  aria-label="Tutup notifikasi"
+                  className="btn-arcade flex h-9 min-h-[36px] w-9 shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
+                >
+                  ×
+                </button>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

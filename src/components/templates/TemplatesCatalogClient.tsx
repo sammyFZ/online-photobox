@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { FrameMiniThumbnail, StripPreview } from "@/components/studio/StripPreview";
 import { PixelButton } from "@/components/ui/PixelButton";
@@ -23,6 +24,7 @@ import {
   type GridPreset,
   type GridRows,
 } from "@/lib/canvas/grid-layout";
+import { EASE_OUT, SPRING_SNAPPY, TRANSITION_UI } from "@/lib/motion/presets";
 import { useBoothStore } from "@/stores/useBoothStore";
 
 const DEFAULT_CATALOG_GRID: GridPreset = {
@@ -75,10 +77,15 @@ export function TemplatesCatalogClient() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6 lg:gap-12 lg:py-12">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:px-6 lg:gap-12 lg:py-10">
       {/* Header Intro + Filter Kategori */}
-      <div className="animate-pixel-pop flex flex-col items-start justify-between gap-6 border-b-2 border-border-strong pb-6 md:flex-row md:items-end">
-        <div className="max-w-2xl space-y-2.5">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+        className="flex flex-col items-start justify-between gap-6 border-b-2 border-border-strong pb-6 md:flex-row md:items-end"
+      >
+        <div className="max-w-2xl space-y-2">
           <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
             KOLEKSI TERSEDIA • PHOTOBOOTH DUOSNAP
           </span>
@@ -104,7 +111,7 @@ export function TemplatesCatalogClient() {
               onChange={(e) =>
                 handleCategoryChange(e.target.value as "Semua" | FrameCategory)
               }
-              className="min-h-[44px] w-full appearance-none border-2 border-border-strong bg-surface-elevated py-2.5 pr-10 pl-4 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
+              className="min-h-[44px] w-full cursor-pointer appearance-none border-2 border-border-strong bg-surface-elevated py-2.5 pr-10 pl-4 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
             >
               {FRAME_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -121,23 +128,21 @@ export function TemplatesCatalogClient() {
             />
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Bagian 1: Pratinjau Interaktif + Daftar Ukuran Grid */}
       <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-        <div
-          style={{ animationDelay: "80ms" }}
-          className="animate-pixel-pop lg:col-span-5"
-        >
+        <div className="lg:col-span-5">
           <PixelWindow
             title="PRATINJAU_KATALOG.EXE"
+            liveLed
             showCursor
             rightSlot={
               <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                 {selectedGrid.cols}×{selectedGrid.rows}
               </span>
             }
-            bodyClassName="flex min-h-[320px] items-center justify-center bg-surface-tinted px-6 py-10"
+            bodyClassName="flex min-h-[300px] items-center justify-center bg-surface-tinted px-6 py-8"
             footerSlot={
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                 <span className="text-xs font-medium text-on-surface-muted">
@@ -150,7 +155,6 @@ export function TemplatesCatalogClient() {
             }
           >
             <StripPreview
-              key={`${selectedGrid.id}-${selectedFrameId}`}
               gridCols={selectedGrid.cols as GridCols}
               gridRows={selectedGrid.rows as GridRows}
               frameStyle={selectedFrameId}
@@ -185,25 +189,31 @@ export function TemplatesCatalogClient() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedGrid(preset)}
-                  className={`btn-arcade flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left ${
-                    isSelected
-                      ? "bg-secondary shadow-pixel-sm"
-                      : "bg-surface-elevated"
+                  className={`btn-arcade relative flex min-h-[68px] w-full items-center justify-between gap-3 bg-surface-elevated px-4 py-2.5 text-left ${
+                    isSelected ? "shadow-pixel-sm" : ""
                   }`}
                 >
-                  <div className="min-w-0">
+                  {isSelected ? (
+                    <motion.span
+                      layoutId="catalog-grid-active"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-secondary"
+                    />
+                  ) : null}
+                  <div className="relative z-10 min-w-0 flex-1">
                     <p className="font-headline text-[20px] leading-[1.2] text-on-surface">
                       {preset.cols}×{preset.rows}
                     </p>
                     <p
-                      className={`truncate text-xs font-medium ${
+                      className={`mt-0.5 text-xs leading-snug font-medium ${
                         isSelected ? "text-on-surface" : "text-on-surface-muted"
                       }`}
                     >
                       {GRID_DESCRIPTIONS[preset.id]}
                     </p>
                   </div>
-                  <span className="shrink-0 border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+                  <span className="relative z-10 shrink-0 border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                     {preset.poseCount} POSE
                   </span>
                 </button>
@@ -230,47 +240,57 @@ export function TemplatesCatalogClient() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {filteredFrames.map((frame, index) => {
-            const isSelected = frame.id === selectedFrameId;
-            return (
-              <button
-                key={`${category}-${frame.id}`}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedFrameId(frame.id)}
-                style={{ animationDelay: `${index * 55}ms` }}
-                className={`btn-arcade animate-pixel-swirl-in pixel-card-lift flex flex-col items-stretch gap-2 p-2.5 text-left ${
-                  isSelected
-                    ? "bg-surface-tinted shadow-pixel-md"
-                    : "bg-surface-elevated"
-                }`}
-              >
-                <FrameMiniThumbnail
-                  gridCols={selectedGrid.cols as GridCols}
-                  gridRows={selectedGrid.rows as GridRows}
-                  frameStyle={frame.id}
-                  showWatermark
-                  className="w-full"
-                />
+          <AnimatePresence mode="popLayout">
+            {filteredFrames.map((frame) => {
+              const isSelected = frame.id === selectedFrameId;
+              return (
+                <motion.button
+                  layout
+                  key={frame.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedFrameId(frame.id)}
+                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={TRANSITION_UI}
+                  className={`btn-arcade pixel-card-lift flex flex-col items-stretch justify-between gap-2.5 p-2.5 text-left ${
+                    isSelected
+                      ? "bg-primary-container shadow-pixel-md"
+                      : "bg-surface-elevated"
+                  }`}
+                >
+                  <FrameMiniThumbnail
+                    gridCols={selectedGrid.cols as GridCols}
+                    gridRows={selectedGrid.rows as GridRows}
+                    frameStyle={frame.id}
+                    showWatermark
+                    className="w-full"
+                  />
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="truncate font-headline text-xs font-bold tracking-[0.05em] text-on-surface">
-                    {frame.name}
-                  </span>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-medium text-on-surface-muted">
-                      {frame.category}
+                  <div className="flex flex-col gap-1">
+                    <span className="font-headline text-[11px] leading-snug font-bold tracking-[0.04em] text-on-surface">
+                      {frame.name}
                     </span>
-                    {isSelected ? (
-                      <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary">
-                        AKTIF
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`text-xs font-medium ${
+                          isSelected ? "text-on-surface" : "text-on-surface-muted"
+                        }`}
+                      >
+                        {frame.category}
                       </span>
-                    ) : null}
+                      {isSelected ? (
+                        <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary">
+                          ✓ AKTIF
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              </button>
-            );
-          })}
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
         </div>
       </section>
 

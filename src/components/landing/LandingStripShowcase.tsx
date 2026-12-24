@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { StripPreview } from "@/components/studio/StripPreview";
+import { PixelButton } from "@/components/ui/PixelButton";
 import { PixelReveal } from "@/components/ui/PixelReveal";
+import { ScrollDepthLayer } from "@/components/ui/ScrollDepthLayer";
 import type { FrameStyleId } from "@/lib/canvas/frame-styles";
 import { getGifSamplingConfig } from "@/lib/canvas/gif-duration";
 import {
@@ -12,11 +15,8 @@ import {
   type GridPreset,
   type GridRows,
 } from "@/lib/canvas/grid-layout";
+import { SPRING_SNAPPY } from "@/lib/motion/presets";
 
-/**
- * 4 opsi gaya bingkai yang ditampilkan langsung di Landing Page
- * sesuai desain Figma `13:2` (Keputusan A2).
- */
 const LANDING_FRAME_OPTIONS: readonly {
   id: FrameStyleId;
   label: string;
@@ -24,7 +24,7 @@ const LANDING_FRAME_OPTIONS: readonly {
 }[] = [
   { id: "classic-pink", label: "Classic Pink", swatchHex: "#FF9EC4" },
   { id: "y2k-checkered", label: "Y2K Checkered", swatchHex: "#FFD1E3" },
-  { id: "arcade-gold", label: "Sakura Retro", swatchHex: "#FFE066" },
+  { id: "arcade-gold", label: "Arcade Gold", swatchHex: "#FFE066" },
   { id: "minimal-berry", label: "Minimal Berry", swatchHex: "#2A121F" },
 ] as const;
 
@@ -47,12 +47,15 @@ const DEFAULT_LANDING_GRID: GridPreset = {
 
 /**
  * Widget interaktif "PILIHAN STRIP & TEMPLATE" pada Landing Page (`/#pilihan-strip`).
+ * Default menampilkan Foto Demo asli agar langsung terasa nyata, disertai toggle
+ * `Foto Demo` / `Layout Grid`, sliding active indicators, dan CTA langsung ke `/create`.
  */
 export function LandingStripShowcase() {
   const [selectedGrid, setSelectedGrid] = useState<GridPreset>(
     GRID_PRESETS.find((g) => g.id === "2x2") ?? DEFAULT_LANDING_GRID,
   );
   const [selectedFrame, setSelectedFrame] = useState<FrameStyleId>("classic-pink");
+  const [previewMode, setPreviewMode] = useState<"photos" | "placeholders">("photos");
 
   const activeFrameOption =
     LANDING_FRAME_OPTIONS.find((item) => item.id === selectedFrame) ??
@@ -66,20 +69,61 @@ export function LandingStripShowcase() {
       variant="pop"
       className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12"
     >
-      {/* Kiri: Pratinjau Strip Interaktif */}
-      <div className="flex justify-center lg:col-span-5">
-        <StripPreview
-          key={`${selectedGrid.id}-${selectedFrame}`}
-          gridCols={selectedGrid.cols as GridCols}
-          gridRows={selectedGrid.rows as GridRows}
-          frameStyle={selectedFrame}
-          mode="placeholders"
-          footerLeft={activeFrameOption.label.toUpperCase()}
-          footerRight={`${selectedGrid.cols}×${selectedGrid.rows} GRID`}
-          animateChange
-          className="shadow-pixel-lg"
-        />
-      </div>
+      {/* Kiri: Pratinjau Strip Interaktif + Toggle Foto/Grid dengan Scroll Dispenser Depth */}
+      <ScrollDepthLayer
+        offsetPx={26}
+        tiltDeg={-1.5}
+        className="flex flex-col items-center gap-4 lg:col-span-5"
+      >
+        <div className="flex w-full flex-col items-center gap-4">
+          <div
+            role="group"
+            aria-label="Mode tampilan pratinjau"
+            className="inline-grid grid-cols-2 border-2 border-border-strong bg-surface-elevated p-0.5 shadow-pixel-sm"
+          >
+            {(
+              [
+                { id: "photos", label: "FOTO DEMO" },
+                { id: "placeholders", label: "LAYOUT GRID" },
+              ] as const
+            ).map((tab) => {
+              const isActive = previewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setPreviewMode(tab.id)}
+                  className="relative min-h-[38px] cursor-pointer px-3.5 py-1.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface"
+                >
+                  {isActive ? (
+                    <motion.span
+                      layoutId="showcase-preview-mode"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-secondary"
+                    />
+                  ) : null}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex min-h-[280px] w-full items-center justify-center">
+            <StripPreview
+              gridCols={selectedGrid.cols as GridCols}
+              gridRows={selectedGrid.rows as GridRows}
+              frameStyle={selectedFrame}
+              mode={previewMode}
+              footerLeft={activeFrameOption.label.toUpperCase()}
+              footerRight={`${selectedGrid.cols}×${selectedGrid.rows} GRID`}
+              animateChange
+              className="shadow-pixel-lg"
+            />
+          </div>
+        </div>
+      </ScrollDepthLayer>
 
       {/* Kanan: Kontrol Pilihan Grid & Gaya Bingkai */}
       <div className="flex flex-col gap-6 lg:col-span-7">
@@ -87,7 +131,7 @@ export function LandingStripShowcase() {
           <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
             PILIHAN STRIP &amp; TEMPLATE
           </h2>
-          <p className="max-w-xl text-sm font-medium leading-relaxed text-on-surface-muted">
+          <p className="max-w-xl text-sm leading-relaxed font-medium text-on-surface-muted">
             Coba langsung kombinasi ukuran grid dan gaya bingkai di samping sebelum memulai sesi fotomu.
           </p>
         </div>
@@ -110,13 +154,21 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setSelectedGrid(preset)}
-                  className={`btn-arcade min-h-[44px] px-4 py-2 font-headline text-xs tracking-[0.05em] text-on-surface ${
-                    isActive
-                      ? "bg-secondary font-bold shadow-pixel-sm"
-                      : "bg-surface-elevated"
+                  className={`btn-arcade relative min-h-[44px] bg-surface-elevated px-4 py-2 font-headline text-xs tracking-[0.05em] text-on-surface ${
+                    isActive ? "font-bold shadow-pixel-sm" : ""
                   }`}
                 >
-                  {preset.cols}×{preset.rows}
+                  {isActive ? (
+                    <motion.span
+                      layoutId="showcase-grid-active"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-secondary"
+                    />
+                  ) : null}
+                  <span className="relative z-10">
+                    {preset.cols}×{preset.rows}
+                  </span>
                 </button>
               );
             })}
@@ -131,7 +183,7 @@ export function LandingStripShowcase() {
           <div
             role="group"
             aria-label="Pilih gaya bingkai foto"
-            className="flex flex-wrap gap-3"
+            className="flex flex-wrap gap-2.5"
           >
             {LANDING_FRAME_OPTIONS.map((option) => {
               const isActive = option.id === selectedFrame;
@@ -141,35 +193,64 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setSelectedFrame(option.id)}
-                  className={`btn-arcade inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-4 py-2.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
-                    isActive ? "shadow-pixel-sm ring-2 ring-primary ring-offset-1" : ""
+                  className={`btn-arcade relative inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-4 py-2.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
+                    isActive ? "shadow-pixel-sm" : ""
                   }`}
                 >
+                  {isActive ? (
+                    <motion.span
+                      layoutId="showcase-frame-active"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-primary-container"
+                    />
+                  ) : null}
                   <span
                     aria-hidden="true"
                     style={{ backgroundColor: option.swatchHex }}
-                    className="h-4 w-4 shrink-0 border border-border-strong"
+                    className="relative z-10 h-4 w-4 shrink-0 border border-border-strong"
                   />
-                  <span>{option.label}</span>
+                  <span className="relative z-10">{option.label}</span>
+                  {isActive ? (
+                    <span
+                      aria-hidden="true"
+                      className="relative z-10 font-headline text-xs font-bold text-on-surface"
+                    >
+                      ✓
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Readout & Link ke Katalog Lengkap */}
-        <div className="flex flex-col items-start justify-between gap-3 border-t-2 border-dashed border-border-strong pt-3 sm:flex-row sm:items-center">
+        {/* Readout + Aksi Langsung */}
+        <div className="flex flex-col gap-4 border-t-2 border-dashed border-border-strong pt-4">
           <p className="text-sm font-medium text-on-surface">
             <strong className="font-bold">{selectedGrid.label}</strong> —{" "}
-            {GRID_READOUT_DETAIL[selectedGrid.id]} • GIF {gifSeconds} dtk
+            {GRID_READOUT_DETAIL[selectedGrid.id]} •{" "}
+            <span className="font-mono font-semibold text-primary">
+              GIF {gifSeconds} dtk
+            </span>
           </p>
 
-          <Link
-            href="/templates"
-            className="inline-flex min-h-[44px] items-center font-headline text-xs tracking-[0.05em] text-on-surface underline decoration-2 underline-offset-4 hover:text-primary"
-          >
-            Lihat Semua Detail Strip
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <PixelButton
+              href={`/create?grid=${selectedGrid.id}&frame=${selectedFrame}`}
+              variant="primary"
+              size="sm"
+            >
+              Pakai Kombinasi Ini →
+            </PixelButton>
+
+            <Link
+              href="/templates"
+              className="inline-flex min-h-[44px] items-center px-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface underline decoration-2 underline-offset-4 hover:text-primary"
+            >
+              Lihat Semua 6 Template
+            </Link>
+          </div>
         </div>
       </div>
     </PixelReveal>

@@ -1,10 +1,14 @@
+"use client";
+
 import Image from "next/image";
+import { motion } from "motion/react";
 import { getFrameSwatchStyle } from "@/lib/canvas/frame-catalog";
 import {
   getFrameStyleById,
   type FrameStyleId,
 } from "@/lib/canvas/frame-styles";
 import type { GridCols, GridRows } from "@/lib/canvas/grid-layout";
+import { EASE_OUT } from "@/lib/motion/presets";
 
 const DEMO_PHOTOS = [
   {
@@ -33,7 +37,6 @@ export interface StripPreviewProps {
   footerLeft?: string;
   footerRight?: string;
   animateChange?: boolean;
-  spotlightLoop?: boolean;
   className?: string;
 }
 
@@ -49,12 +52,11 @@ export function StripPreview({
   footerLeft,
   footerRight,
   animateChange = false,
-  spotlightLoop = false,
   className = "",
 }: StripPreviewProps) {
   const frameMeta = getFrameStyleById(frameStyle);
   const poseCount = gridCols * gridRows;
-  const maxWidthClass = gridCols === 1 ? "max-w-[200px]" : "max-w-[280px]";
+  const maxWidthClass = gridCols === 1 ? "max-w-[190px]" : "max-w-[260px]";
 
   const resolvedFooterLeft =
     footerLeft ?? frameMeta.name.toUpperCase();
@@ -62,11 +64,13 @@ export function StripPreview({
     footerRight ?? `${gridCols}×${gridRows} GRID`;
 
   return (
-    <div
+    <motion.div
+      key={animateChange ? `${gridCols}x${gridRows}-${frameStyle}-${mode}` : undefined}
+      initial={animateChange ? { opacity: 0.85, scale: 0.96, y: 4 } : false}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: EASE_OUT }}
       style={getFrameSwatchStyle(frameStyle)}
-      className={`relative w-full ${maxWidthClass} border-2 border-border-strong p-3 shadow-pixel-md ${
-        animateChange ? "animate-pixel-strip-pop" : ""
-      } ${className}`}
+      className={`relative w-full ${maxWidthClass} border-2 border-border-strong p-3 shadow-pixel-md ${className}`}
     >
       <div className="relative">
         <div
@@ -91,40 +95,33 @@ export function StripPreview({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center p-1">
+                  <div className="flex h-full w-full items-center justify-center bg-surface p-1">
                     <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-primary sm:text-xs">
                       POSE {index + 1}
                     </span>
                   </div>
                 )}
-                {spotlightLoop ? (
-                  <span
-                    aria-hidden="true"
-                    style={{ animationDelay: `${index}s` }}
-                    className="animate-pixel-pose-spotlight pointer-events-none absolute inset-0 border-4 border-secondary"
-                  />
-                ) : null}
               </div>
             );
           })}
         </div>
-        {animateChange ? (
-          <span
-            aria-hidden="true"
-            className="animate-pixel-shutter pointer-events-none absolute inset-0 bg-surface-elevated"
-          />
-        ) : null}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated px-2.5 py-1.5">
-        <span className="truncate font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface">
+      <div
+        style={{
+          backgroundColor: frameMeta.footerBg,
+          color: frameMeta.footerTextColor,
+        }}
+        className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong px-2.5 py-1.5"
+      >
+        <span className="truncate font-headline text-[11px] font-bold tracking-[0.06em]">
           {resolvedFooterLeft}
         </span>
-        <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] text-primary">
+        <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] opacity-90">
           {resolvedFooterRight}
         </span>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
