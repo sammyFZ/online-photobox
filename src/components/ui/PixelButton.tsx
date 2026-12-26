@@ -1,0 +1,91 @@
+import Link from "next/link";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+
+export type PixelButtonVariant = "primary" | "secondary" | "accent" | "danger";
+export type PixelButtonSize = "md" | "sm";
+
+const VARIANT_CLASSES: Record<PixelButtonVariant, string> = {
+  primary:
+    "bg-primary text-on-primary shadow-pixel-md hover:bg-primary-hover",
+  secondary:
+    "bg-surface-elevated text-on-surface shadow-pixel-pink hover:bg-surface-tinted",
+  accent:
+    "bg-secondary text-on-secondary shadow-pixel-md hover:bg-secondary/90",
+  danger:
+    "bg-error text-on-error shadow-pixel-md hover:bg-error/90",
+};
+
+const SIZE_CLASSES: Record<PixelButtonSize, string> = {
+  md: "px-5 py-3 text-[14px] leading-[1.2] tracking-[0.04em]",
+  sm: "px-3.5 py-2 text-[12px] leading-[1.2] tracking-[0.05em]",
+};
+
+interface SharedProps {
+  variant?: PixelButtonVariant;
+  size?: PixelButtonSize;
+  fullWidth?: boolean;
+  loading?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+type ButtonProps = SharedProps &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> & {
+    href?: undefined;
+  };
+
+type AnchorProps = SharedProps &
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children" | "href"> & {
+    href: string;
+  };
+
+export type PixelButtonProps = ButtonProps | AnchorProps;
+
+/**
+ * Tombol arcade 16-bit dengan bayangan pixel keras, target klik >= 44px,
+ * dan transisi tekan taktil. Mendukung mode `<Link>` jika `href` diisi.
+ */
+export function PixelButton(props: PixelButtonProps) {
+  const {
+    variant = "primary",
+    size = "md",
+    fullWidth = false,
+    loading = false,
+    className = "",
+    children,
+    ...rest
+  } = props;
+
+  const classes = [
+    "btn-arcade inline-flex items-center justify-center gap-2 font-headline font-normal select-none",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+    fullWidth ? "w-full" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if ("href" in rest && typeof rest.href === "string") {
+    const { href, ...anchorProps } = rest;
+    return (
+      <Link href={href} className={classes} {...anchorProps}>
+        {children}
+      </Link>
+    );
+  }
+
+  const { type = "button", disabled, ...buttonProps } = rest;
+
+  return (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={classes}
+      {...buttonProps}
+    >
+      {children}
+    </button>
+  );
+}

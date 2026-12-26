@@ -1,0 +1,7 @@
+<svg width="600" height="800" viewBox="0 0 600 800" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M0 0H600V800H0V0ZM20 20V780H580V20H20Z" fill="#2A121F" />
+  <rect x="2" y="2" width="596" height="796" stroke="#2A121F" stroke-width="4" />
+  <rect x="18" y="18" width="564" height="764" stroke="#FFFFFF" stroke-width="2" />
+  <rect x="28" y="28" width="10" height="10" fill="#D41E6C" />
+  <rect x="562" y="28" width="10" height="10" fill="#D41E6C" />
+</svg>

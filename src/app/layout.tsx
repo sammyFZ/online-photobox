@@ -4,6 +4,8 @@ import {
   Plus_Jakarta_Sans,
   JetBrains_Mono,
 } from "next/font/google";
+import { MotionProvider } from "@/components/ui/MotionProvider";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
 
 const silkscreen = Silkscreen({
@@ -40,8 +42,10 @@ export default function RootLayout({
       lang="id"
       className={`${silkscreen.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-pixel-dots min-h-screen antialiased">
-        {children}
+      <body className="bg-pixel-dots min-h-dvh antialiased">
+        <MotionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -1,66 +1,232 @@
+import Image from "next/image";
+import { HeroJoinForm } from "@/components/landing/HeroJoinForm";
+import { HeroIntroMotion, HeroMiniBooth } from "@/components/landing/HeroMiniBooth";
+import { InteractiveGuideSteps } from "@/components/landing/InteractiveGuideSteps";
+import { InteractiveTicketCard } from "@/components/landing/InteractiveTicketCard";
+import { LandingStripShowcase } from "@/components/landing/LandingStripShowcase";
+import { Footer } from "@/components/ui/Footer";
+import { Navbar } from "@/components/ui/Navbar";
+import { PixelButton } from "@/components/ui/PixelButton";
+import { PixelMarquee } from "@/components/ui/PixelMarquee";
+import { PixelReveal } from "@/components/ui/PixelReveal";
+import { PixelSectionDivider } from "@/components/ui/PixelSectionDivider";
+import { ScrollDepthLayer } from "@/components/ui/ScrollDepthLayer";
+
+const ABOUT_POINTS = [
+  {
+    num: "01",
+    badgeBg: "bg-secondary",
+    title: "Foto Bareng Meski Lagi Jauh",
+    body: "Tidak perlu ketemu langsung atau antre di photobox mal. Cukup bagikan tautan ke teman atau pasangan untuk pose dalam satu frame yang sama, atau abadikan momen sendiri lewat mode Solo.",
+    tag: "» DEKAT DENGAN SIAPA SAJA • KAPAN SAJA",
+  },
+  {
+    num: "02",
+    badgeBg: "bg-primary-container",
+    title: "Langsung Main Tanpa Ribet Daftar",
+    body: "Buka dari HP atau laptop dan langsung foto sebagai tamu tanpa perlu mengunduh aplikasi atau membuat akun. Login hanya opsional kalau kamu ingin menyimpan riwayat strip di berbagai perangkat.",
+    tag: "» CEPAT • RINGAN • BEBAS RIBET",
+  },
+  {
+    num: "03",
+    badgeBg: "bg-tertiary-container",
+    title: "Hasil Siap Share & Privasi Terjaga 7 Hari",
+    body: "Langsung bawa pulang foto strip dan GIF seru yang siap dibagikan lewat link atau QR Code. Setelah 7 hari, seluruh hasil foto otomatis terhapus permanen sehingga privasimu tetap aman.",
+    tag: "» SIAP UNGGAH • PRIVASI AMAN 7 HARI",
+  },
+] as const;
+
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl items-center justify-center px-4 py-12">
-      <section className="w-full max-w-xl border-2 border-border-strong bg-surface-elevated shadow-pixel-lg">
-        <header className="flex h-9 items-center justify-between border-b-2 border-border-strong bg-surface-chrome px-3">
-          <span className="font-headline text-xs tracking-wider text-on-surface">
-            DUOSNAP_SETUP.EXE
-          </span>
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-3 w-3 border-2 border-border-strong bg-primary-container" />
-            <span className="h-3 w-3 border-2 border-border-strong bg-secondary" />
-            <span className="h-3 w-3 border-2 border-border-strong bg-tertiary-container" />
+    <div className="flex min-h-dvh flex-col bg-pixel-dots">
+      <Navbar variant="landing" />
+
+      <main className="flex-1">
+        {/* 1. Hero Section */}
+        <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-12">
+          {/* Kolom Kiri: Value Prop & CTAs */}
+          <HeroIntroMotion
+            badge={
+              <div className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2.5 py-1.5">
+                <Image
+                  src="/icons/pixel/status-dot.svg"
+                  alt=""
+                  width={12}
+                  height={12}
+                  className="h-3 w-3 shrink-0"
+                />
+                <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+                  16-BIT PHOTOBOX • SOLO &amp; DUO
+                </span>
+              </div>
+            }
+            heading={
+              <h1 className="font-headline text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-on-surface sm:text-[36px] lg:text-[40px]">
+                PHOTO BOOTH BARENG, WALAU JARAK JAUH
+              </h1>
+            }
+            description={
+              <p className="max-w-xl text-base leading-[1.55] font-medium text-on-surface-muted">
+                Hapus background kamera otomatis di browser, pilih grid dinamis 1×1 sampai 2×3, dan unduh photo strip PNG plus 2 GIF bergerak hingga 5 detik.
+              </p>
+            }
+            actions={
+              <div className="flex w-full flex-wrap items-center gap-4">
+                <PixelButton href="/create?mode=duo" variant="primary">
+                  <Image
+                    src="/icons/pixel/users-duo.svg"
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="h-5 w-5 shrink-0"
+                  />
+                  <span>Buat Room Duo</span>
+                </PixelButton>
+
+                <PixelButton href="/create?mode=solo" variant="secondary">
+                  <Image
+                    src="/icons/pixel/user-solo.svg"
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="h-5 w-5 shrink-0"
+                  />
+                  <span>Coba Mode Solo</span>
+                </PixelButton>
+              </div>
+            }
+            joinForm={<HeroJoinForm />}
+          />
+
+          {/* Kolom Kanan: Interactive Mini-Photobooth Toy */}
+          <div className="lg:col-span-6">
+            <HeroMiniBooth />
           </div>
-        </header>
+        </section>
 
-        <div className="flex flex-col gap-5 p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-on-surface">
-              FASE 1 • FONDASI
-            </span>
-            <span className="border-2 border-border-strong bg-secondary px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-on-secondary">
-              NEXT.JS 15
-            </span>
+        <PixelMarquee />
+
+        {/* 2. Tentang DuoSnap */}
+        <section
+          id="tentang"
+          className="scroll-mt-20 bg-surface-elevated py-14 lg:py-20"
+        >
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
+            {/* Kiri: Intro + Tiket 16-Bit Interaktif dengan Scroll Parallax */}
+            <PixelReveal variant="slide-left" className="lg:col-span-5">
+              <div className="flex flex-col items-start gap-4">
+                <div className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-1.5">
+                  <Image
+                    src="/icons/pixel/spark-star.svg"
+                    alt=""
+                    width={14}
+                    height={14}
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                    KENALAN SAMA DUOSNAP
+                  </span>
+                </div>
+
+                <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+                  TENTANG DUOSNAP
+                </h2>
+
+                <p className="text-base leading-[1.55] font-medium text-on-surface-muted">
+                  Serunya photobox bareng teman atau pasangan kini bisa dinikmati kapan saja dari rumah—tanpa antre, tanpa biaya mahal.
+                </p>
+
+                <ScrollDepthLayer offsetPx={20} tiltDeg={1.4} className="w-full">
+                  <InteractiveTicketCard />
+                </ScrollDepthLayer>
+              </div>
+            </PixelReveal>
+
+            {/* Kanan: 3 Poin Bernomor dengan Wave Choreography */}
+            <ol className="flex flex-col lg:col-span-7">
+              {ABOUT_POINTS.map((point, index) => (
+                <li
+                  key={point.num}
+                  className={`${
+                    index > 0
+                      ? "border-t-2 border-dashed border-border-subtle pt-6"
+                      : ""
+                  } ${index < ABOUT_POINTS.length - 1 ? "pb-6" : ""}`}
+                >
+                  <PixelReveal
+                    variant="slide-right"
+                    delayMs={index === 0 ? 0 : index === 1 ? 85 : 150}
+                    className="flex items-start gap-4"
+                  >
+                    <span
+                      className={`pixel-hover-wiggle flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-[20px] text-on-surface shadow-pixel-sm ${point.badgeBg}`}
+                    >
+                      {point.num}
+                    </span>
+
+                    <div className="space-y-1.5">
+                      <h3 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+                        {point.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
+                        {point.body}
+                      </p>
+                      <p className="pt-0.5 font-headline text-xs font-bold tracking-[0.06em] text-primary">
+                        {point.tag}
+                      </p>
+                    </div>
+                  </PixelReveal>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
 
-          <h1 className="font-headline text-[28px] leading-[1.2] font-bold tracking-tight text-on-surface md:text-[40px] md:leading-[1.15]">
-            DUOSNAP
-          </h1>
+        {/* Transisi Stepped Pixel-Dither (Pengganti Garis Hitam Statis) */}
+        <PixelSectionDivider
+          fromColor="#FFFFFF"
+          toColor="#FFE4EE"
+          accentColor="#FF9EC4"
+          driftDirection="left"
+        />
 
-          <p className="text-base leading-relaxed font-medium text-on-surface-muted">
-            Scaffolding awal proyek online photobox dengan sistem desain{" "}
-            <strong className="font-semibold text-on-surface">
-              Sakura 16-Bit Arcade
-            </strong>{" "}
-            sudah siap. Berikutnya: hubungkan Supabase, pasang aset template di{" "}
-            <code className="font-mono text-sm text-on-surface">
-              public/frames/
-            </code>
-            , dan bangun alur 4 langkah photobox.
-          </p>
+        {/* 3. Pilihan Strip & Template Interaktif */}
+        <section
+          id="pilihan-strip"
+          className="scroll-mt-20 bg-surface-tinted py-14 lg:py-20"
+        >
+          <LandingStripShowcase />
+        </section>
 
-          <hr className="border-0 border-t-2 border-dashed border-border-subtle" />
+        {/* Transisi Stepped Pixel-Dither (Pengganti Garis Hitam Statis) */}
+        <PixelSectionDivider
+          fromColor="#FFE4EE"
+          toColor="#FFFFFF"
+          accentColor="#FFE066"
+          driftDirection="right"
+        />
 
-          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="font-headline text-xs text-on-surface-muted">
-                ALUR BOOTH
-              </dt>
-              <dd className="mt-1 font-mono text-xs font-semibold text-on-surface">
-                1. FRAME → 2. FOTO → 3. LATAR → 4. HASIL
-              </dd>
-            </div>
-            <div>
-              <dt className="font-headline text-xs text-on-surface-muted">
-                LIMIT SESI & GIF
-              </dt>
-              <dd className="mt-1 font-mono text-xs font-semibold text-on-surface">
-                05:00 SESI • 5s COUNT • GIF &lt;= 5.0s
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-    </main>
+        {/* 4. Panduan Foto di DuoSnap Interaktif */}
+        <section
+          id="panduan"
+          className="scroll-mt-20 bg-surface-elevated py-14 lg:py-20"
+        >
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 sm:px-6">
+            <PixelReveal variant="pop" className="space-y-1">
+              <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+                PANDUAN FOTO DI DUOSNAP
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed font-medium text-on-surface-muted">
+                Klik tiap langkah di bawah untuk melihat panduan singkat agar sesi fotomu bareng teman atau sendiri berjalan lancar tanpa bingung.
+              </p>
+            </PixelReveal>
+
+            <InteractiveGuideSteps />
+          </div>
+        </section>
+      </main>
+
+      <Footer variant="landing" />
+    </div>
   );
 }
