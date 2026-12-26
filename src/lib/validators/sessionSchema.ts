@@ -34,6 +34,19 @@ export const gifDurationMsSchema = z
     `Durasi GIF tidak boleh melebihi ${MAX_GIF_DURATION_MS} ms.`,
   );
 
+export const sessionIdSchema = z
+  .string()
+  .trim()
+  .min(8, "Format sessionId tidak valid.")
+  .max(16, "Format sessionId tidak valid.")
+  .regex(/^[A-Za-z0-9_-]+$/, "Format sessionId tidak valid.");
+
+export const historyQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(24).default(12),
+  mode: z.enum(["all", "solo", "duo"]).default("all"),
+});
+
 export const initSessionSchema = z
   .object({
     roomId: z.string().uuid().optional(),
@@ -50,6 +63,22 @@ export const initSessionSchema = z
   .refine((data) => data.poseCount === data.gridCols * data.gridRows, {
     message: "poseCount harus sama dengan gridCols * gridRows.",
     path: ["poseCount"],
+  })
+  .superRefine((data, ctx) => {
+    if (data.mode === "duo" && !data.roomId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "roomId wajib diisi untuk mode duo.",
+        path: ["roomId"],
+      });
+    }
+    if (data.mode === "solo" && data.roomId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "roomId tidak boleh diisi untuk mode solo.",
+        path: ["roomId"],
+      });
+    }
   });
 
 export const completeSessionSchema = z.object({
@@ -63,3 +92,4 @@ export const claimSessionSchema = z.object({
 export type InitSessionInput = z.infer<typeof initSessionSchema>;
 export type CompleteSessionInput = z.infer<typeof completeSessionSchema>;
 export type ClaimSessionInput = z.infer<typeof claimSessionSchema>;
+export type HistoryQueryInput = z.infer<typeof historyQuerySchema>;

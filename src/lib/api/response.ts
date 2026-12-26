@@ -7,7 +7,15 @@ import type {
 } from "./types";
 
 export function apiOk<T>(data: T, status = 200): NextResponse<ApiSuccess<T>> {
-  return NextResponse.json<ApiSuccess<T>>({ ok: true, data }, { status });
+  return NextResponse.json<ApiSuccess<T>>(
+    { ok: true, data },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    },
+  );
 }
 
 export interface ApiErrorOptions {
@@ -21,7 +29,9 @@ export function apiError(
   status: number,
   options?: ApiErrorOptions,
 ): NextResponse<ApiError> {
-  const headers = new Headers();
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+  });
   if (
     options?.retryAfterSeconds !== undefined &&
     Number.isFinite(options.retryAfterSeconds)
