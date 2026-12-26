@@ -342,34 +342,46 @@ function drawBitmapCover(
 }
 
 /**
+ * Melepaskan backing store memori GPU/RAM pada scratch `<canvas>`.
+ */
+function releaseScratchCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/**
  * Menghasilkan file akhir `strip.png` resolusi penuh sebagai Blob (`<= 8 MB`).
  */
 export async function composeFinalStripPngBlob(
   options: Omit<ComposeStripOptions, "clipFrameIndex" | "outputScale">,
 ): Promise<Blob> {
   const canvas = document.createElement("canvas");
-  await renderStripToCanvas(canvas, { ...options, outputScale: 1 });
+  try {
+    await renderStripToCanvas(canvas, { ...options, outputScale: 1 });
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) {
-          resolve(result);
-        } else {
-          reject(new Error("Gagal mengekspor strip.png dari kanvas."));
-        }
-      },
-      "image/png",
-    );
-  });
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (result) {
+            resolve(result);
+          } else {
+            reject(new Error("Gagal mengekspor strip.png dari kanvas."));
+          }
+        },
+        "image/png",
+      );
+    });
 
-  if (blob.size > MAX_STRIP_PNG_BYTES) {
-    throw new Error(
-      `Ukuran strip.png melebihi batas 8 MB (${Math.round(blob.size / 1024 / 1024)} MB).`,
-    );
+    if (blob.size > MAX_STRIP_PNG_BYTES) {
+      throw new Error(
+        `Ukuran strip.png melebihi batas 8 MB (${Math.round(blob.size / 1024 / 1024)} MB).`,
+      );
+    }
+
+    return blob;
+  } finally {
+    releaseScratchCanvas(canvas);
   }
-
-  return blob;
 }
 
 export interface GifFramePayload {
@@ -412,58 +424,66 @@ export async function composeDualGifFrames(
   }
 
   const highlightFrames: Uint8ClampedArray[] = [];
-  for (let poseIdx = 0; poseIdx < layout.poseCount; poseIdx += 1) {
-    const pose = options.poses[poseIdx];
-    const clipList = pose?.clipCutouts ?? [];
+  const liveStripFrames: Uint8ClampedArray[] = [];
+  let liveCanvasWidth = layout.liveStrip.width;
+  let liveCanvasHeight = layout.liveStrip.height;
 
-    for (let f = 0; f < sampling.framesPerPose; f += 1) {
-      const sourceBitmap =
-        clipList.length > 0
-          ? clipList[Math.min(f, clipList.length - 1)]
-          : pose?.staticCutout;
+  try {
+    for (let poseIdx = 0; poseIdx < layout.poseCount; poseIdx += 1) {
+      const pose = options.poses[poseIdx];
+      const clipList = pose?.clipCutouts ?? [];
 
-      hCtx.save();
-      hCtx.clearRect(0, 0, CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT);
-      hCtx.filter = filterCss;
-      drawBackgroundToCanvas(hCtx, CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT, safeBackgroundId);
-      if (sourceBitmap) {
-        drawBitmapCover(
-          hCtx,
-          sourceBitmap,
+      for (let f = 0; f < sampling.framesPerPose; f += 1) {
+        const sourceBitmap =
+          clipList.length > 0
+            ? clipList[Math.min(f, clipList.length - 1)]
+            : pose?.staticCutout;
+
+        hCtx.save();
+        hCtx.clearRect(0, 0, CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT);
+        hCtx.filter = filterCss;
+        drawBackgroundToCanvas(hCtx, CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT, safeBackgroundId);
+        if (sourceBitmap) {
+          drawBitmapCover(
+            hCtx,
+            sourceBitmap,
+            0,
+            0,
+            CLIP_FRAME_WIDTH,
+            CLIP_FRAME_HEIGHT,
+          );
+        }
+        hCtx.restore();
+
+        // Aksen bingkai pixel tipis + badge nomor pose di sudut kiri atas highlight
+        hCtx.strokeStyle = frameMeta.borderColor;
+        hCtx.lineWidth = 6;
+        hCtx.strokeRect(3, 3, CLIP_FRAME_WIDTH - 6, CLIP_FRAME_HEIGHT - 6);
+
+        hCtx.fillStyle = "#2A121F";
+        hCtx.fillRect(14, 14, 102, 26);
+        hCtx.fillStyle = frameMeta.accentColor;
+        hCtx.fillRect(12, 12, 102, 26);
+        hCtx.strokeStyle = "#2A121F";
+        hCtx.lineWidth = 2;
+        hCtx.strokeRect(12, 12, 102, 26);
+        hCtx.fillStyle = "#2A121F";
+        hCtx.font = '700 12px "JetBrains Mono", monospace';
+        hCtx.textAlign = "left";
+        hCtx.textBaseline = "middle";
+        hCtx.fillText(`POSE ${poseIdx + 1}/${layout.poseCount}`, 20, 25);
+
+        const imageData = hCtx.getImageData(
           0,
           0,
           CLIP_FRAME_WIDTH,
           CLIP_FRAME_HEIGHT,
         );
+        highlightFrames.push(new Uint8ClampedArray(imageData.data));
       }
-      hCtx.restore();
-
-      // Aksen bingkai pixel tipis + badge nomor pose di sudut kiri atas highlight
-      hCtx.strokeStyle = frameMeta.borderColor;
-      hCtx.lineWidth = 6;
-      hCtx.strokeRect(3, 3, CLIP_FRAME_WIDTH - 6, CLIP_FRAME_HEIGHT - 6);
-
-      hCtx.fillStyle = "#2A121F";
-      hCtx.fillRect(14, 14, 102, 26);
-      hCtx.fillStyle = frameMeta.accentColor;
-      hCtx.fillRect(12, 12, 102, 26);
-      hCtx.strokeStyle = "#2A121F";
-      hCtx.lineWidth = 2;
-      hCtx.strokeRect(12, 12, 102, 26);
-      hCtx.fillStyle = "#2A121F";
-      hCtx.font = '700 12px "JetBrains Mono", monospace';
-      hCtx.textAlign = "left";
-      hCtx.textBaseline = "middle";
-      hCtx.fillText(`POSE ${poseIdx + 1}/${layout.poseCount}`, 20, 25);
-
-      const imageData = hCtx.getImageData(
-        0,
-        0,
-        CLIP_FRAME_WIDTH,
-        CLIP_FRAME_HEIGHT,
-      );
-      highlightFrames.push(new Uint8ClampedArray(imageData.data));
     }
+  } finally {
+    releaseScratchCanvas(highlightCanvas);
   }
 
   // --- 2. Live-Strip GIF frames (grid penuh <= 440x720, ping-pong serentak) ---
@@ -473,25 +493,31 @@ export async function composeDualGifFrames(
   liveCanvas.height = layout.liveStrip.height;
   const lCtx = liveCanvas.getContext("2d", { willReadFrequently: true });
   if (!lCtx) {
+    releaseScratchCanvas(liveCanvas);
     throw new Error("Context 2D untuk live-strip.gif tidak tersedia.");
   }
 
-  const liveStripFrames: Uint8ClampedArray[] = [];
-  for (const frameIdx of pingPongIndices) {
-    await renderStripToCanvas(liveCanvas, {
-      ...options,
-      clipFrameIndex: frameIdx,
-      outputScale: layout.liveStrip.scale,
-      dateLabel,
-    });
+  try {
+    for (const frameIdx of pingPongIndices) {
+      await renderStripToCanvas(liveCanvas, {
+        ...options,
+        clipFrameIndex: frameIdx,
+        outputScale: layout.liveStrip.scale,
+        dateLabel,
+      });
 
-    const imageData = lCtx.getImageData(
-      0,
-      0,
-      liveCanvas.width,
-      liveCanvas.height,
-    );
-    liveStripFrames.push(new Uint8ClampedArray(imageData.data));
+      const imageData = lCtx.getImageData(
+        0,
+        0,
+        liveCanvas.width,
+        liveCanvas.height,
+      );
+      liveStripFrames.push(new Uint8ClampedArray(imageData.data));
+    }
+    liveCanvasWidth = liveCanvas.width;
+    liveCanvasHeight = liveCanvas.height;
+  } finally {
+    releaseScratchCanvas(liveCanvas);
   }
 
   return {
@@ -503,8 +529,8 @@ export async function composeDualGifFrames(
       frames: highlightFrames,
     },
     liveStrip: {
-      width: liveCanvas.width,
-      height: liveCanvas.height,
+      width: liveCanvasWidth,
+      height: liveCanvasHeight,
       delayMs: sampling.frameDelayMs,
       durationMs: liveStripFrames.length * sampling.frameDelayMs,
       frames: liveStripFrames,

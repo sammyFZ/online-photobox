@@ -133,18 +133,23 @@ async function decodeAndResizeBitmap(
   const resizedCanvas = document.createElement("canvas");
   resizedCanvas.width = targetWidth;
   resizedCanvas.height = targetHeight;
-  const ctx = resizedCanvas.getContext("2d");
-  if (!ctx) {
+  try {
+    const ctx = resizedCanvas.getContext("2d");
+    if (!ctx) {
+      rawBitmap.close();
+      return null;
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(rawBitmap, 0, 0, targetWidth, targetHeight);
     rawBitmap.close();
-    return null;
+
+    return await createImageBitmap(resizedCanvas);
+  } finally {
+    resizedCanvas.width = 0;
+    resizedCanvas.height = 0;
   }
-
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(rawBitmap, 0, 0, targetWidth, targetHeight);
-  rawBitmap.close();
-
-  return await createImageBitmap(resizedCanvas);
 }
 
 /**
@@ -214,17 +219,22 @@ export async function removeBackgroundHdFromBitmap(
   const canvas = document.createElement("canvas");
   canvas.width = targetWidth;
   canvas.height = targetHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
 
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
 
-  return removeBackgroundHdFromCanvas(
-    canvas,
-    targetWidth,
-    targetHeight,
-    onProgress,
-  );
+    return await removeBackgroundHdFromCanvas(
+      canvas,
+      targetWidth,
+      targetHeight,
+      onProgress,
+    );
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }

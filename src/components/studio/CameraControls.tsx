@@ -9,33 +9,36 @@ export interface CameraControlsProps {
   captureStatus: CaptureStatus;
   capturedCount: number;
   totalPoses: number;
+  /** Indeks pose terakhir (0-based) yang masih boleh diulang, atau null jika belum ada / terkunci */
+  lastCapturedPoseIndex: number | null;
   cameraCount: number;
   isDemoCamera: boolean;
   onToggleMirror: () => void;
   onScaleChange: (scale: number) => void;
   onSwitchCamera: () => void;
   onStartCapture: () => void;
-  onRetakeAll: () => void;
+  onRetakeLastPose: () => void;
   onContinueToBackground: () => void;
 }
 
 /**
  * Toolbar kontrol studio kamera 16-bit (responsif mobile 375px & desktop 1440px).
- * Hanya menampilkan kontrol yang efeknya langsung terlihat pada kamera live.
- * Semua tombol memenuhi target sentuh minimal `44x44px` tanpa teks terpotong.
+ * - Setiap klik capture hanya merekam **1 pose**.
+ * - Retake hanya tersedia untuk **pose terakhir** sebelum lanjut ke pose berikutnya.
  */
 export function CameraControls({
   transforms,
   captureStatus,
   capturedCount,
   totalPoses,
+  lastCapturedPoseIndex,
   cameraCount,
   isDemoCamera,
   onToggleMirror,
   onScaleChange,
   onSwitchCamera,
   onStartCapture,
-  onRetakeAll,
+  onRetakeLastPose,
   onContinueToBackground,
 }: CameraControlsProps) {
   const isBusy =
@@ -43,10 +46,11 @@ export function CameraControls({
     captureStatus === "capturing" ||
     captureStatus === "processing";
   const isComplete = capturedCount >= totalPoses;
+  const canRetakeLast = lastCapturedPoseIndex !== null && !isBusy;
 
   return (
     <div className="space-y-3">
-      {/* Baris 1: Toggle Mirror, Ganti Kamera, & Ulangi */}
+      {/* Baris 1: Toggle Mirror, Ganti Kamera, & Ulangi Pose Terakhir */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -87,11 +91,10 @@ export function CameraControls({
           </button>
         ) : null}
 
-        {capturedCount > 0 ? (
+        {canRetakeLast ? (
           <button
             type="button"
-            disabled={isBusy}
-            onClick={onRetakeAll}
+            onClick={onRetakeLastPose}
             className="btn-arcade inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-pink"
           >
             <Image
@@ -101,12 +104,12 @@ export function CameraControls({
               height={16}
               className="h-4 w-4 shrink-0"
             />
-            <span>ULANGI SEMUA</span>
+            <span>ULANGI POSE #{lastCapturedPoseIndex + 1}</span>
           </button>
         ) : null}
       </div>
 
-      {/* Baris 2: Slider Zoom + Tombol Aksi Utama (Shutter / Lanjut Langkah 3) */}
+      {/* Baris 2: Slider Zoom + Tombol Aksi Utama (1 Pose / Lanjut Langkah 3) */}
       <div className="flex flex-col gap-3 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex min-h-[44px] flex-1 items-center gap-3 border-2 border-border-strong bg-surface px-3 py-2">
           <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface">
@@ -132,6 +135,7 @@ export function CameraControls({
           {isComplete ? (
             <PixelButton
               variant="primary"
+              disabled={isBusy}
               onClick={onContinueToBackground}
               className="w-full sm:w-auto"
             >
@@ -155,8 +159,8 @@ export function CameraControls({
                 {isBusy
                   ? `MEREKAM POSE ${Math.min(capturedCount + 1, totalPoses)}/${totalPoses}...`
                   : capturedCount === 0
-                    ? `MULAI FOTO (${totalPoses} POSE • 5s)`
-                    : `LANJUT POSE ${capturedCount + 1}/${totalPoses}`}
+                    ? `AMBIL POSE 1/${totalPoses} (5s)`
+                    : `LANJUT POSE ${capturedCount + 1}/${totalPoses} (5s)`}
               </span>
             </PixelButton>
           )}

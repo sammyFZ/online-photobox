@@ -16,14 +16,17 @@ export interface StripProgressPanelProps {
   /** Map poseIndex -> ObjectURL thumbnail untuk preview cepat tanpa simpan Base64 di Zustand */
   thumbnailUrls: Readonly<Record<number, string>>;
   activePoseIndex: number;
+  /** Indeks pose terakhir (0-based) yang masih bisa diulang; pose lain otomatis terkunci */
+  retakeablePoseIndex: number | null;
   isCapturing: boolean;
-  onRetakeSinglePose: (poseIndex: number) => void;
+  onRetakeLastPose: () => void;
   onContinueToBackground: () => void;
 }
 
 /**
  * Panel kanan `STRIP_KAMU.EXE` pada Langkah 2 (`Ruang Foto Solo`, Figma `13:1368`).
- * Memperlihatkan slot grid `1x1`..`2x3` terisi satu per satu dengan pop animasi 16-bit.
+ * - Menampilkan slot grid `1x1`..`2x3` terisi satu per satu.
+ * - Hanya **pose terakhir** yang memiliki tombol ulangi; pose sebelumnya otomatis terkunci.
  */
 export function StripProgressPanel({
   gridCols,
@@ -31,8 +34,9 @@ export function StripProgressPanel({
   frameStyle,
   thumbnailUrls,
   activePoseIndex,
+  retakeablePoseIndex,
   isCapturing,
-  onRetakeSinglePose,
+  onRetakeLastPose,
   onContinueToBackground,
 }: StripProgressPanelProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -61,9 +65,9 @@ export function StripProgressPanel({
             className="mt-0.5 h-4 w-4 shrink-0"
           />
           <p>
-            Setiap pose direkam otomatis dengan jeda{" "}
-            <strong className="text-on-surface">5 detik</strong> + klip Dual-GIF
-            10fps. Selesai jepret, langsung atur background gabungan!
+            Setiap klik tombol foto merekam{" "}
+            <strong className="text-on-surface">1 pose</strong> (jeda 5 detik +
+            klip Dual-GIF 10fps). Pose sebelumnya otomatis terkunci saat lanjut.
           </p>
         </div>
       }
@@ -98,6 +102,9 @@ export function StripProgressPanel({
             {Array.from({ length: totalPoses }, (_, index) => {
               const thumbUrl = thumbnailUrls[index];
               const isCurrentSlot = !allCaptured && index === activePoseIndex;
+              const isRetakeable =
+                !isCapturing && thumbUrl && index === retakeablePoseIndex;
+              const isLocked = Boolean(thumbUrl) && index !== retakeablePoseIndex;
 
               return (
                 <div
@@ -126,16 +133,33 @@ export function StripProgressPanel({
                         alt={`Hasil pose ${index + 1}`}
                         className="h-full w-full bg-surface-tinted object-cover"
                       />
-                      <span className="absolute top-1 left-1 border border-border-strong bg-tertiary-container px-1 py-0.5 font-mono text-[9px] font-bold text-on-surface">
-                        ✓ #{index + 1}
+                      <span
+                        className={`absolute top-1 left-1 inline-flex items-center gap-1 border border-border-strong px-1 py-0.5 font-mono text-[9px] font-bold ${
+                          isLocked
+                            ? "bg-surface-elevated text-on-surface-muted"
+                            : "bg-tertiary-container text-on-surface"
+                        }`}
+                      >
+                        {isLocked ? (
+                          <Image
+                            src="/icons/pixel/lock.svg"
+                            alt=""
+                            width={9}
+                            height={9}
+                            className="h-2.5 w-2.5"
+                          />
+                        ) : (
+                          "✓"
+                        )}
+                        <span>#{index + 1}</span>
                       </span>
-                      {!isCapturing ? (
+                      {isRetakeable ? (
                         <button
                           type="button"
-                          onClick={() => onRetakeSinglePose(index)}
+                          onClick={onRetakeLastPose}
                           title={`Ulangi Pose ${index + 1}`}
                           aria-label={`Ulangi Pose ${index + 1}`}
-                          className="absolute right-1 bottom-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated opacity-90 shadow-pixel-sm transition-transform hover:bg-secondary active:scale-95"
+                          className="absolute right-1 bottom-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated opacity-95 shadow-pixel-sm transition-transform hover:bg-secondary active:scale-95"
                         >
                           <Image
                             src="/icons/pixel/retake.svg"
@@ -188,17 +212,32 @@ export function StripProgressPanel({
 
         {/* Tombol Lanjut cepat jika semua pose sudah terambil */}
         {allCaptured ? (
-          <PixelButton
-            variant="primary"
-            fullWidth
-            onClick={onContinueToBackground}
-          >
-            Lanjut Atur Background →
-          </PixelButton>
+          <div className="space-y-2">
+            <PixelButton
+              variant="primary"
+              fullWidth
+              disabled={isCapturing}
+              onClick={onContinueToBackground}
+            >
+              Lanjut Atur Background →
+            </PixelButton>
+            {retakeablePoseIndex !== null && !isCapturing ? (
+              <p className="text-center font-mono text-[11px] text-on-surface-muted">
+                Masih bisa ulangi <strong>Pose #{retakeablePoseIndex + 1}</strong>{" "}
+                sebelum lanjut atur background.
+              </p>
+            ) : null}
+          </div>
+        ) : retakeablePoseIndex !== null ? (
+          <p className="text-center font-mono text-[11px] text-on-surface-muted">
+            Pose #{retakeablePoseIndex + 1} bisa diulang. Klik{" "}
+            <strong>Lanjut Pose</strong> untuk mengunci & lanjut ke frame
+            berikutnya.
+          </p>
         ) : (
           <p className="text-center font-mono text-[11px] text-on-surface-muted">
-            Tip: klik ikon ulangi di sudut foto mana pun untuk memotret ulang
-            pose tertentu saja.
+            Setiap klik tombol foto merekam 1 pose (jeda 5 detik + klip Dual-GIF
+            10fps).
           </p>
         )}
       </div>

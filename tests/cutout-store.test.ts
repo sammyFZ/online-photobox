@@ -123,4 +123,34 @@ describe("CutoutMemoryStore (ImageBitmap lifecycle & .close() guard)", () => {
     expect(orphanBitmap.close).toHaveBeenCalledTimes(1);
     expect(store.getPoseCount()).toBe(0);
   });
+
+  it("retake pose terakhir hanya menutup foto & seluruh clip GIF pose terakhir (pose terkunci tetap utuh)", () => {
+    const store = new CutoutMemoryStore();
+    const lockedPose0 = createMockPose(0, { clipCount: 3 });
+    const oldPose1 = createMockPose(1, { clipCount: 4 });
+    const newPose1 = createMockPose(1, { clipCount: 4 });
+
+    store.setPose(lockedPose0.pose);
+    store.setPose(oldPose1.pose);
+
+    // Simulasikan handleRetakeLastPose(): clearPose(1) sebelum capture ulang pose 1
+    store.clearPose(1);
+    expect(oldPose1.staticBitmap.close).toHaveBeenCalledTimes(1);
+    for (const clip of oldPose1.clipBitmaps) {
+      expect(clip.close).toHaveBeenCalledTimes(1);
+    }
+
+    // Pose 0 yang terkunci tidak boleh tersentuh
+    expect(lockedPose0.staticBitmap.close).not.toHaveBeenCalled();
+    for (const clip of lockedPose0.clipBitmaps) {
+      expect(clip.close).not.toHaveBeenCalled();
+    }
+
+    // Simpan hasil capture ulangan pose 1 (memakai klip GIF baru)
+    store.setPose(newPose1.pose);
+    expect(store.getPose(0)).toBe(lockedPose0.pose);
+    expect(store.getPose(1)).toBe(newPose1.pose);
+    expect(store.getPose(1)?.clipCutouts).toEqual(newPose1.clipBitmaps);
+    expect(newPose1.staticBitmap.close).not.toHaveBeenCalled();
+  });
 });
