@@ -20,6 +20,7 @@ import {
   TRANSITION_OVERLAY_EXIT,
 } from "@/lib/motion/presets";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { AccountMenu } from "./AccountMenu";
 import { PixelButton } from "./PixelButton";
 
 export interface NavbarProps {
@@ -212,10 +213,12 @@ export function Navbar({
                 aria-hidden="true"
                 className="inline-block min-h-[44px] min-w-[92px] border-2 border-border-subtle bg-surface-tinted"
               />
-            ) : userBadgeLabel ? (
-              <PixelButton href="/history" variant="secondary" size="sm">
-                @{userBadgeLabel}
-              </PixelButton>
+            ) : user && userBadgeLabel ? (
+              <AccountMenu
+                user={user}
+                badgeLabel={userBadgeLabel}
+                mode="dropdown"
+              />
             ) : (
               <PixelButton href={loginHref} variant="secondary">
                 Masuk
@@ -273,15 +276,13 @@ export function Navbar({
                     aria-hidden="true"
                     className="block min-h-[44px] w-full border-2 border-border-subtle bg-surface-tinted"
                   />
-                ) : userBadgeLabel ? (
-                  <PixelButton
-                    href="/history"
-                    variant="secondary"
-                    fullWidth
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Akun: @{userBadgeLabel}
-                  </PixelButton>
+                ) : user && userBadgeLabel ? (
+                  <AccountMenu
+                    user={user}
+                    badgeLabel={userBadgeLabel}
+                    mode="inline"
+                    onActionComplete={() => setMenuOpen(false)}
+                  />
                 ) : (
                   <PixelButton
                     href={loginHref}
@@ -383,15 +384,13 @@ export function Navbar({
                         aria-hidden="true"
                         className="block min-h-[38px] min-w-[76px] border-2 border-border-subtle bg-surface-tinted"
                       />
-                    ) : userBadgeLabel ? (
-                      <PixelButton
-                        href="/history"
-                        variant="secondary"
-                        size="sm"
-                        className="min-h-[38px] px-3 py-1.5 text-[11px]"
-                      >
-                        @{userBadgeLabel}
-                      </PixelButton>
+                    ) : user && userBadgeLabel ? (
+                      <AccountMenu
+                        user={user}
+                        badgeLabel={userBadgeLabel}
+                        mode="dropdown"
+                        compact
+                      />
                     ) : (
                       <PixelButton
                         href={loginHref}
@@ -457,16 +456,13 @@ export function Navbar({
                           aria-hidden="true"
                           className="block min-h-[44px] w-full border-2 border-border-subtle bg-surface-tinted"
                         />
-                      ) : userBadgeLabel ? (
-                        <PixelButton
-                          href="/history"
-                          variant="secondary"
-                          size="sm"
-                          fullWidth
-                          onClick={() => setIslandMenuOpen(false)}
-                        >
-                          Akun: @{userBadgeLabel}
-                        </PixelButton>
+                      ) : user && userBadgeLabel ? (
+                        <AccountMenu
+                          user={user}
+                          badgeLabel={userBadgeLabel}
+                          mode="inline"
+                          onActionComplete={() => setIslandMenuOpen(false)}
+                        />
                       ) : (
                         <PixelButton
                           href={loginHref}

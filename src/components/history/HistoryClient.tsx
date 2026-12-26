@@ -23,7 +23,6 @@ import {
 import { EASE_OUT, SPRING_SNAPPY } from "@/lib/motion/presets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
-import { useAuthStore } from "@/stores/useAuthStore";
 import { HistorySessionCard } from "./HistorySessionCard";
 import {
   HistoryEmptyState,
@@ -62,7 +61,6 @@ export function HistoryClient() {
     null,
   );
   const [deleting, setDeleting] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
 
   const loadHistory = useCallback(
     async (targetPage: number, targetMode: ModeFilter) => {
@@ -196,30 +194,6 @@ export function HistoryClient() {
     }
   }
 
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      useAuthStore.getState().clearUser();
-      toast({
-        variant: "info",
-        title: "BERHASIL KELUAR",
-        description: "Kamu sekarang kembali ke mode tamu.",
-      });
-      router.push("/");
-      router.refresh();
-    } catch {
-      toast({
-        variant: "error",
-        title: "GAGAL KELUAR AKUN",
-        description: "Silakan muat ulang halaman dan coba lagi.",
-      });
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   if (status === "unauthenticated") {
     return (
       <div className="mx-auto flex min-h-[55vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6">
@@ -261,30 +235,20 @@ export function HistoryClient() {
           </p>
         </div>
 
-        {/* Logged-in Account Badge + Sign Out */}
+        {/* Logged-in Account Badge (opsi Keluar kini terpusat di dropdown akun Navbar) */}
         {status === "ready" && user ? (
-          <div className="flex w-full flex-col items-start gap-1.5 sm:w-auto sm:items-end">
+          <div className="flex w-full flex-col items-start gap-1.5 sm:w-auto lg:items-end">
             <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
               AKUN AKTIF:
             </span>
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <div className="inline-flex min-h-[44px] flex-1 items-center gap-2 border-2 border-border-strong bg-secondary px-3.5 py-2 shadow-pixel-sm sm:flex-initial">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
-                />
-                <span className="truncate font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
-                  @{userHandle}
-                </span>
-              </div>
-              <PixelButton
-                variant="secondary"
-                size="sm"
-                loading={signingOut}
-                onClick={handleSignOut}
-              >
-                {signingOut ? "..." : "Keluar"}
-              </PixelButton>
+            <div className="inline-flex min-h-[44px] w-full max-w-full items-center gap-2 border-2 border-border-strong bg-secondary px-3.5 py-2 shadow-pixel-sm sm:w-auto">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
+              />
+              <span className="truncate font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                @{userHandle}
+              </span>
             </div>
           </div>
         ) : null}
