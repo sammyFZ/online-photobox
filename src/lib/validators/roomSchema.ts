@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidBackgroundId } from "@/lib/canvas/backgrounds";
 import { FRAME_STYLE_IDS } from "@/lib/canvas/frame-styles";
 import {
   MAX_GRID_COLS,
@@ -8,6 +9,26 @@ import {
 } from "@/lib/canvas/grid-layout";
 
 export const ROOM_CODE_REGEX = /^SNAP-[A-Z2-9]{4}$/;
+
+export const roomStatusSchema = z.enum([
+  "waiting",
+  "active",
+  "capturing",
+  "selecting_background",
+  "processing",
+  "completed",
+  "closed",
+  "expired",
+]);
+
+export const roomBgTypeSchema = z.enum(["motif", "solid", "custom"]);
+
+export const roomFilterSchema = z.enum([
+  "normal",
+  "bw",
+  "warm-vintage",
+  "soft-pastel",
+]);
 
 export const roomCodeSchema = z
   .string()
@@ -35,6 +56,27 @@ export const gridRowsSchema = z
 
 export const frameStyleSchema = z.enum(FRAME_STYLE_IDS);
 
+export const roomConfigPatchSchema = z
+  .object({
+    gridCols: gridColsSchema.optional(),
+    gridRows: gridRowsSchema.optional(),
+    frameStyle: frameStyleSchema.optional(),
+    bgType: roomBgTypeSchema.optional(),
+    bgValue: z
+      .string()
+      .trim()
+      .refine(isValidBackgroundId, {
+        message:
+          "bgValue harus salah satu dari 10 preset baku atau warna hex #RRGGBB.",
+      })
+      .optional(),
+    filter: roomFilterSchema.optional(),
+    swapPositions: z.boolean().optional(),
+    countdownSec: z.number().int().min(3).max(10).optional(),
+    sessionLimitSec: z.number().int().min(60).max(600).optional(),
+  })
+  .strict();
+
 export const createRoomSchema = z.object({
   guestToken: guestTokenSchema,
   gridCols: gridColsSchema.default(2),
@@ -46,6 +88,21 @@ export const joinRoomSchema = z.object({
   guestToken: guestTokenSchema,
 });
 
+export const updateRoomSchema = z
+  .object({
+    guestToken: guestTokenSchema,
+    status: roomStatusSchema.optional(),
+    config: roomConfigPatchSchema.optional(),
+  })
+  .refine(
+    (data) =>
+      data.status !== undefined ||
+      (data.config !== undefined && Object.keys(data.config).length > 0),
+    {
+      message: "Minimal satu field status atau config harus dikirim.",
+    },
+  );
+
 export const livekitTokenSchema = z.object({
   roomId: z.string().uuid(),
   guestToken: guestTokenSchema,
@@ -53,4 +110,5 @@ export const livekitTokenSchema = z.object({
 
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
+export type UpdateRoomInput = z.infer<typeof updateRoomSchema>;
 export type LivekitTokenInput = z.infer<typeof livekitTokenSchema>;
