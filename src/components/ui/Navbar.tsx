@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   AnimatePresence,
   motion,
@@ -11,15 +12,14 @@ import {
 } from "motion/react";
 import { useEffect, useState, type MouseEvent } from "react";
 import { AuthRequiredModal } from "@/components/auth/AuthRequiredModal";
-import { apiFetch } from "@/lib/api/client";
-import type { MeResponseData, UserProfile } from "@/lib/api/types";
+import { buildLoginHref } from "@/lib/history/formatters";
 import {
   EASE_OUT,
   SPRING_SCROLL_TRACK,
   SPRING_SNAPPY,
   TRANSITION_OVERLAY_EXIT,
 } from "@/lib/motion/presets";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { PixelButton } from "./PixelButton";
 
 export interface NavbarProps {
@@ -46,12 +46,24 @@ export function Navbar({
   activePage,
   hideFloatingIsland = false,
 }: NavbarProps) {
+  const pathname = usePathname();
+  const [searchString, setSearchString] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [islandMenuOpen, setIslandMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+
+  const user = useAuthStore((state) => state.user);
+  const hydrated = useAuthStore((state) => state.hydrated);
+  const initAuth = useAuthStore((state) => state.initAuth);
+
+  // Sinkronkan query string di client agar aman dari hydration mismatch SSR
+  useEffect(() => {
+    setSearchString(window.location.search);
+  }, [pathname]);
+
+  const loginHref = buildLoginHref(pathname, searchString);
 
   const { scrollY, scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, SPRING_SCROLL_TRACK);
@@ -73,49 +85,8 @@ export function Navbar({
   });
 
   useEffect(() => {
-    let active = true;
-
-    async function checkAuthUser() {
-      try {
-        const data = await apiFetch<MeResponseData>("/api/me");
-        if (active) {
-          setUser(data.authenticated && data.user ? data.user : null);
-        }
-        return;
-      } catch {
-        // Fallback ke Supabase browser client jika /api/me belum aktif di branch lokal
-      }
-
-      try {
-        const supabase = createSupabaseBrowserClient();
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!active) return;
-        if (authUser) {
-          setUser({
-            id: authUser.id,
-            email: authUser.email ?? "",
-            displayName:
-              (authUser.user_metadata?.display_name as string | undefined) ??
-              (authUser.user_metadata?.full_name as string | undefined) ??
-              null,
-            avatarUrl:
-              (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
-          });
-        } else {
-          setUser(null);
-        }
-      } catch {
-        if (active) setUser(null);
-      }
-    }
-
-    void checkAuthUser();
-    return () => {
-      active = false;
-    };
-  }, []);
+    initAuth();
+  }, [initAuth]);
 
   function handleNavLinkClick(
     event: MouseEvent<HTMLAnchorElement>,
@@ -126,7 +97,7 @@ export function Navbar({
       setMenuOpen(false);
       setIslandMenuOpen(false);
     }
-    if (href === "/history" && !user) {
+    if (href === "/history" && hydrated && !user) {
       event.preventDefault();
       setAuthModalOpen(true);
     }
@@ -236,12 +207,17 @@ export function Navbar({
               );
             })}
 
-            {userBadgeLabel ? (
+            {!hydrated ? (
+              <span
+                aria-hidden="true"
+                className="inline-block min-h-[44px] min-w-[92px] border-2 border-border-subtle bg-surface-tinted"
+              />
+            ) : userBadgeLabel ? (
               <PixelButton href="/history" variant="secondary" size="sm">
                 @{userBadgeLabel}
               </PixelButton>
             ) : (
-              <PixelButton href="/login" variant="secondary">
+              <PixelButton href={loginHref} variant="secondary">
                 Masuk
               </PixelButton>
             )}
@@ -292,7 +268,12 @@ export function Navbar({
                     {link.label}
                   </Link>
                 ))}
-                {userBadgeLabel ? (
+                {!hydrated ? (
+                  <span
+                    aria-hidden="true"
+                    className="block min-h-[44px] w-full border-2 border-border-subtle bg-surface-tinted"
+                  />
+                ) : userBadgeLabel ? (
                   <PixelButton
                     href="/history"
                     variant="secondary"
@@ -303,7 +284,7 @@ export function Navbar({
                   </PixelButton>
                 ) : (
                   <PixelButton
-                    href="/login"
+                    href={loginHref}
                     variant="secondary"
                     fullWidth
                     onClick={() => setMenuOpen(false)}
@@ -397,7 +378,12 @@ export function Navbar({
                   </PixelButton>
 
                   <div className="hidden md:block">
-                    {userBadgeLabel ? (
+                    {!hydrated ? (
+                      <span
+                        aria-hidden="true"
+                        className="block min-h-[38px] min-w-[76px] border-2 border-border-subtle bg-surface-tinted"
+                      />
+                    ) : userBadgeLabel ? (
                       <PixelButton
                         href="/history"
                         variant="secondary"
@@ -408,7 +394,7 @@ export function Navbar({
                       </PixelButton>
                     ) : (
                       <PixelButton
-                        href="/login"
+                        href={loginHref}
                         variant="secondary"
                         size="sm"
                         className="min-h-[38px] px-3 py-1.5 text-[11px]"
@@ -466,7 +452,12 @@ export function Navbar({
                           {link.label}
                         </Link>
                       ))}
-                      {userBadgeLabel ? (
+                      {!hydrated ? (
+                        <span
+                          aria-hidden="true"
+                          className="block min-h-[44px] w-full border-2 border-border-subtle bg-surface-tinted"
+                        />
+                      ) : userBadgeLabel ? (
                         <PixelButton
                           href="/history"
                           variant="secondary"
@@ -478,7 +469,7 @@ export function Navbar({
                         </PixelButton>
                       ) : (
                         <PixelButton
-                          href="/login"
+                          href={loginHref}
                           variant="secondary"
                           size="sm"
                           fullWidth

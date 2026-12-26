@@ -23,6 +23,7 @@ import {
 import { EASE_OUT, SPRING_SNAPPY } from "@/lib/motion/presets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { HistorySessionCard } from "./HistorySessionCard";
 import {
   HistoryEmptyState,
@@ -200,6 +201,7 @@ export function HistoryClient() {
     try {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
+      useAuthStore.getState().clearUser();
       toast({
         variant: "info",
         title: "BERHASIL KELUAR",
