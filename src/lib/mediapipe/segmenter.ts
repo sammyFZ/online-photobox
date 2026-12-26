@@ -1,21 +1,27 @@
 /**
  * Wrapper lazy singleton untuk MediaPipe Selfie Segmenter (`@mediapipe/tasks-vision`).
  *
- * Fitur kunci:
- * - Di-load secara lazy di browser agar tidak membebani bundle SSR / halaman non-studio.
- * - Menggunakan canvas masker internal <= 480px untuk menjaga performa 15–20 fps di HP.
- * - Fallback aman: jika WebGL/WASM/CDN gagal dimuat, mengembalikan status unavailable
- *   sehingga kamera tetap berjalan normal tanpa crash.
+ * Peningkatan Hybrid Tahap 1 (Live Preview & Klip Dual-GIF 10fps):
+ * - Menggunakan model utama `selfie_multiclass_256x256.tflite` (memisahkan latar,
+ *   rambut, kulit tubuh, wajah, pakaian, dan aksesori) dengan fallback otomatis ke
+ *   `selfie_segmenter.tflite` jika gagal dimuat.
+ * - Kurva *smoothstep* halo-trim untuk memangkas warna tembok di tepi tubuh.
+ * - *Temporal smoothing* antar-frame agar pinggiran tidak bergetar (*flicker*).
+ * - Soft edge feathering (`blur(1.2px)`) saat `destination-in` agar mask 256×256
+ *   halus ketika di-upscale ke viewfinder `960×720`.
  */
 
 import type { ImageSegmenter, ImageSegmenterResult } from "@mediapipe/tasks-vision";
 
 const MEDIAPIPE_WASM_CDN =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm";
-const SELFIE_SEGMENTER_MODEL_URL =
+const SELFIE_MULTICLASS_MODEL_URL =
+  "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float16/latest/selfie_multiclass_256x256.tflite";
+const SELFIE_BINARY_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 
 export type SegmenterStatus = "idle" | "loading" | "ready" | "unavailable";
+export type ActiveModelKind = "multiclass" | "binary";
 
 export interface CutoutRenderOptions {
   mirror: boolean;
@@ -25,14 +31,88 @@ export interface CutoutRenderOptions {
   bgRemovalEnabled: boolean;
 }
 
+export interface RefineAlphaMaskOptions {
+  lowThreshold?: number;
+  highThreshold?: number;
+  smoothing?: number;
+}
+
+export interface RefineAlphaMaskParams {
+  confidence: Float32Array;
+  /** True untuk channel 0 model multiclass (skor background -> dibalik menjadi foreground). */
+  isBackgroundConfidence: boolean;
+  outRgba: Uint8ClampedArray;
+  prevAlpha: Float32Array | null;
+  options?: RefineAlphaMaskOptions;
+}
+
+/**
+ * Fungsi murni untuk menghaluskan mask alpha:
+ * 1. Membalik skor bila berasal dari channel background (multiclass index 0).
+ * 2. Memangkas halo tepi dengan kurva smoothstep `t^2 * (3 - 2t)`.
+ * 3. Menerapkan temporal smoothing terhadap frame sebelumnya untuk mengurangi flicker.
+ */
+export function refineAlphaMaskBuffer(
+  params: RefineAlphaMaskParams,
+): Float32Array {
+  const {
+    confidence,
+    isBackgroundConfidence,
+    outRgba,
+    options,
+  } = params;
+
+  const lowThreshold = options?.lowThreshold ?? 0.38;
+  const highThreshold = options?.highThreshold ?? 0.76;
+  const smoothing = Math.max(0, Math.min(0.95, options?.smoothing ?? 0.28));
+  const span = Math.max(0.0001, highThreshold - lowThreshold);
+  const pixelCount = confidence.length;
+
+  const nextAlpha =
+    params.prevAlpha && params.prevAlpha.length === pixelCount
+      ? params.prevAlpha
+      : new Float32Array(pixelCount);
+  const hasHistory =
+    params.prevAlpha !== null && params.prevAlpha.length === pixelCount;
+
+  for (let i = 0; i < pixelCount; i += 1) {
+    const rawConf = confidence[i] ?? 0;
+    const fgConf = isBackgroundConfidence ? 1 - rawConf : rawConf;
+
+    let rawAlpha = 0;
+    if (fgConf >= highThreshold) {
+      rawAlpha = 1;
+    } else if (fgConf > lowThreshold) {
+      const t = (fgConf - lowThreshold) / span;
+      rawAlpha = t * t * (3 - 2 * t);
+    }
+
+    const smoothed = hasHistory
+      ? nextAlpha[i]! * smoothing + rawAlpha * (1 - smoothing)
+      : rawAlpha;
+    const clamped = smoothed < 0 ? 0 : smoothed > 1 ? 1 : smoothed;
+    nextAlpha[i] = clamped;
+
+    const offset = i * 4;
+    outRgba[offset] = 255;
+    outRgba[offset + 1] = 255;
+    outRgba[offset + 2] = 255;
+    outRgba[offset + 3] = Math.round(clamped * 255);
+  }
+
+  return nextAlpha;
+}
+
 let segmenterInstance: ImageSegmenter | null = null;
 let segmenterInitPromise: Promise<ImageSegmenter | null> | null = null;
 let currentStatus: SegmenterStatus = "idle";
+let activeModelKind: ActiveModelKind = "multiclass";
 let lastTimestampMs = 0;
 
-// Offscreen scratch canvases untuk menghindari alokasi memori di setiap frame
+// Offscreen scratch canvases & history mask untuk menghindari alokasi per frame
 let maskCanvas: HTMLCanvasElement | null = null;
 let maskImageData: ImageData | null = null;
+let prevMaskAlpha: Float32Array | null = null;
 
 function ensureMaskCanvas(width: number, height: number): {
   canvas: HTMLCanvasElement;
@@ -48,6 +128,7 @@ function ensureMaskCanvas(width: number, height: number): {
     maskCanvas.width = width;
     maskCanvas.height = height;
     maskImageData = null;
+    prevMaskAlpha = null;
   }
 
   const ctx = maskCanvas.getContext("2d");
@@ -68,9 +149,42 @@ export function getSegmenterStatus(): SegmenterStatus {
   return currentStatus;
 }
 
+export function getActiveModelKind(): ActiveModelKind {
+  return activeModelKind;
+}
+
+async function createSegmenterWithFallback(
+  vision: typeof import("@mediapipe/tasks-vision"),
+  fileset: Awaited<ReturnType<typeof vision.FilesetResolver.forVisionTasks>>,
+  modelAssetPath: string,
+): Promise<ImageSegmenter> {
+  try {
+    return await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath,
+        delegate: "GPU",
+      },
+      runningMode: "VIDEO",
+      outputCategoryMask: false,
+      outputConfidenceMasks: true,
+    });
+  } catch {
+    return await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath,
+        delegate: "CPU",
+      },
+      runningMode: "VIDEO",
+      outputCategoryMask: false,
+      outputConfidenceMasks: true,
+    });
+  }
+}
+
 /**
  * Menginisialisasi MediaPipe Selfie Segmenter (singleton).
- * Aman dipanggil berkali-kali; akan memakai instance/promise yang sudah ada.
+ * Mencoba `selfie_multiclass_256x256` terlebih dahulu (GPU → CPU),
+ * lalu fallback ke `selfie_segmenter` (GPU → CPU) bila gagal.
  */
 export async function initSelfieSegmenter(): Promise<ImageSegmenter | null> {
   if (typeof window === "undefined") return null;
@@ -88,29 +202,27 @@ export async function initSelfieSegmenter(): Promise<ImageSegmenter | null> {
 
       let instance: ImageSegmenter;
       try {
-        instance = await vision.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: SELFIE_SEGMENTER_MODEL_URL,
-            delegate: "GPU",
-          },
-          runningMode: "VIDEO",
-          outputCategoryMask: false,
-          outputConfidenceMasks: true,
-        });
-      } catch {
-        // Fallback ke CPU jika GPU delegate ditolak oleh browser / driver
-        instance = await vision.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: SELFIE_SEGMENTER_MODEL_URL,
-            delegate: "CPU",
-          },
-          runningMode: "VIDEO",
-          outputCategoryMask: false,
-          outputConfidenceMasks: true,
-        });
+        instance = await createSegmenterWithFallback(
+          vision,
+          fileset,
+          SELFIE_MULTICLASS_MODEL_URL,
+        );
+        activeModelKind = "multiclass";
+      } catch (multiclassError) {
+        console.warn(
+          "[DuoSnap] Multiclass segmenter gagal, fallback ke binary:",
+          multiclassError,
+        );
+        instance = await createSegmenterWithFallback(
+          vision,
+          fileset,
+          SELFIE_BINARY_MODEL_URL,
+        );
+        activeModelKind = "binary";
       }
 
       segmenterInstance = instance;
+      prevMaskAlpha = null;
       currentStatus = "ready";
       return instance;
     } catch (error) {
@@ -201,41 +313,39 @@ export function renderVideoCutoutToCanvas(
       return false;
     }
 
-    // Untuk selfie_segmenter, indeks 0 adalah foreground person confidence (0..1)
-    // Jika model mengembalikan 2 channel (background, person), gunakan indeks 1.
-    const personMask =
-      confidenceMasks.length > 1 ? confidenceMasks[1] : confidenceMasks[0];
-    if (!personMask) return false;
+    const isMulticlass =
+      activeModelKind === "multiclass" && confidenceMasks.length >= 6;
+    const targetMask = isMulticlass
+      ? confidenceMasks[0]
+      : confidenceMasks.length > 1
+        ? confidenceMasks[1]
+        : confidenceMasks[0];
+    if (!targetMask) return false;
 
-    const maskW = personMask.width;
-    const maskH = personMask.height;
-    const floatMask = personMask.getAsFloat32Array();
+    const maskW = targetMask.width;
+    const maskH = targetMask.height;
+    const floatMask = targetMask.getAsFloat32Array();
     const maskBundle = ensureMaskCanvas(maskW, maskH);
     if (!maskBundle) return false;
 
-    const data = maskBundle.imageData.data;
-    const pixelCount = maskW * maskH;
-
-    // Soft-threshold halus (0.28..0.68) agar tepi rambut tidak bergerigi kasar
-    for (let i = 0; i < pixelCount; i += 1) {
-      const confidence = floatMask[i] ?? 0;
-      let alpha = 0;
-      if (confidence >= 0.68) {
-        alpha = 255;
-      } else if (confidence > 0.28) {
-        alpha = Math.round(((confidence - 0.28) / 0.4) * 255);
-      }
-      const offset = i * 4;
-      data[offset] = 255;
-      data[offset + 1] = 255;
-      data[offset + 2] = 255;
-      data[offset + 3] = alpha;
-    }
+    prevMaskAlpha = refineAlphaMaskBuffer({
+      confidence: floatMask,
+      isBackgroundConfidence: isMulticlass,
+      outRgba: maskBundle.imageData.data,
+      prevAlpha: prevMaskAlpha,
+      options: {
+        lowThreshold: 0.38,
+        highThreshold: 0.76,
+        smoothing: 0.28,
+      },
+    });
 
     maskBundle.ctx.putImageData(maskBundle.imageData, 0, 0);
 
+    // Feathering tipis 1.2px saat compositing destination-in agar tepi upscale halus
     ctx.save();
     ctx.globalCompositeOperation = "destination-in";
+    ctx.filter = "blur(1.2px)";
     drawTransformedSource(ctx, maskBundle.canvas, width, height, options);
     ctx.restore();
 
@@ -251,7 +361,7 @@ export function renderVideoCutoutToCanvas(
 }
 
 /**
- * Membersihkan instance MediaPipe saat meninggalkan studio jika diperlukan.
+ * Membersihkan instance MediaPipe dan riwayat mask saat meninggalkan studio.
  */
 export function disposeSelfieSegmenter(): void {
   if (segmenterInstance) {
@@ -264,6 +374,8 @@ export function disposeSelfieSegmenter(): void {
   }
   segmenterInitPromise = null;
   currentStatus = "idle";
+  activeModelKind = "multiclass";
   maskCanvas = null;
   maskImageData = null;
+  prevMaskAlpha = null;
 }

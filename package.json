@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
     "@mediapipe/tasks-vision": "^1.5.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",

@@ -80,6 +80,32 @@ export class CutoutMemoryStore {
   }
 
   /**
+   * Memperbarui HANYA `staticCutout` pada pose tertentu (misalnya hasil polesan AI HD)
+   * tanpa menyentuh atau menutup `clipCutouts`.
+   *
+   * Jika `poseIndex` sudah tidak ada (mis. user sudah retake / keluar saat proses HD berjalan),
+   * `nextStaticCutout` langsung ditutup (`.close()`) dan mengembalikan `false` agar RAM aman.
+   */
+  updateStaticCutout(
+    poseIndex: number,
+    nextStaticCutout: ImageBitmap,
+    hasTransparency: boolean,
+  ): boolean {
+    const existing = this.poses.get(poseIndex);
+    if (!existing) {
+      safeCloseBitmap(nextStaticCutout);
+      return false;
+    }
+
+    if (existing.staticCutout !== nextStaticCutout) {
+      safeCloseBitmap(existing.staticCutout);
+      existing.staticCutout = nextStaticCutout;
+    }
+    existing.hasTransparency = existing.hasTransparency || hasTransparency;
+    return true;
+  }
+
+  /**
    * Menghapus satu pose dan membebaskan semua `ImageBitmap`-nya.
    */
   clearPose(poseIndex: number): void {

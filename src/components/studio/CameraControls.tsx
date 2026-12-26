@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import type { SegmenterStatus } from "@/lib/mediapipe/segmenter";
 import type { BoothTransforms, CaptureStatus } from "@/stores/useBoothStore";
 import { PixelButton } from "@/components/ui/PixelButton";
 
@@ -10,11 +9,9 @@ export interface CameraControlsProps {
   captureStatus: CaptureStatus;
   capturedCount: number;
   totalPoses: number;
-  segmenterStatus: SegmenterStatus;
   cameraCount: number;
   isDemoCamera: boolean;
   onToggleMirror: () => void;
-  onToggleBgRemoval: () => void;
   onScaleChange: (scale: number) => void;
   onSwitchCamera: () => void;
   onStartCapture: () => void;
@@ -24,6 +21,7 @@ export interface CameraControlsProps {
 
 /**
  * Toolbar kontrol studio kamera 16-bit (responsif mobile 375px & desktop 1440px).
+ * Hanya menampilkan kontrol yang efeknya langsung terlihat pada kamera live.
  * Semua tombol memenuhi target sentuh minimal `44x44px` tanpa teks terpotong.
  */
 export function CameraControls({
@@ -31,11 +29,9 @@ export function CameraControls({
   captureStatus,
   capturedCount,
   totalPoses,
-  segmenterStatus,
   cameraCount,
   isDemoCamera,
   onToggleMirror,
-  onToggleBgRemoval,
   onScaleChange,
   onSwitchCamera,
   onStartCapture,
@@ -48,17 +44,9 @@ export function CameraControls({
     captureStatus === "processing";
   const isComplete = capturedCount >= totalPoses;
 
-  const bgRemovalLabel = !transforms.bgRemovalEnabled
-    ? "HAPUS BG: OFF"
-    : segmenterStatus === "loading"
-      ? "AI MEMUAT..."
-      : segmenterStatus === "unavailable" && !isDemoCamera
-        ? "AI OFFLINE"
-        : "HAPUS BG: ON";
-
   return (
     <div className="space-y-3">
-      {/* Baris 1: Toggle Mirror, Hapus BG, Ganti Kamera, & Ulangi */}
+      {/* Baris 1: Toggle Mirror, Ganti Kamera, & Ulangi */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -79,27 +67,6 @@ export function CameraControls({
             className="h-4 w-4 shrink-0"
           />
           <span>MIRROR: {transforms.mirror ? "ON" : "OFF"}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={onToggleBgRemoval}
-          aria-pressed={transforms.bgRemovalEnabled}
-          className={`btn-arcade inline-flex min-h-[44px] items-center gap-2 px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] shadow-pixel-sm ${
-            transforms.bgRemovalEnabled
-              ? "bg-tertiary-container text-on-surface"
-              : "bg-surface-elevated text-on-surface-muted"
-          }`}
-        >
-          <Image
-            src="/icons/pixel/spark.svg"
-            alt=""
-            width={16}
-            height={16}
-            className="h-4 w-4 shrink-0"
-          />
-          <span>{bgRemovalLabel}</span>
         </button>
 
         {cameraCount > 1 && !isDemoCamera ? (

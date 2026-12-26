@@ -93,4 +93,34 @@ describe("CutoutMemoryStore (ImageBitmap lifecycle & .close() guard)", () => {
     expect(store.getPoseCount()).toBe(0);
     expect(store.hasAnyTransparency()).toBe(false);
   });
+
+  it("updateStaticCutout() hanya menutup staticCutout lama dan menjaga clipCutouts tetap utuh", () => {
+    const store = new CutoutMemoryStore();
+    const initial = createMockPose(0, { clipCount: 2, hasTransparency: false });
+    const hdBitmap = createMockBitmap();
+
+    store.setPose(initial.pose);
+    const updated = store.updateStaticCutout(0, hdBitmap, true);
+
+    expect(updated).toBe(true);
+    expect(initial.staticBitmap.close).toHaveBeenCalledTimes(1);
+    for (const clip of initial.clipBitmaps) {
+      expect(clip.close).not.toHaveBeenCalled();
+    }
+    expect(hdBitmap.close).not.toHaveBeenCalled();
+    expect(store.getPose(0)?.staticCutout).toBe(hdBitmap);
+    expect(store.getPose(0)?.clipCutouts).toHaveLength(2);
+    expect(store.getPose(0)?.hasTransparency).toBe(true);
+  });
+
+  it("updateStaticCutout() langsung menutup bitmap baru jika pose sudah tidak ada", () => {
+    const store = new CutoutMemoryStore();
+    const orphanBitmap = createMockBitmap();
+
+    const updated = store.updateStaticCutout(3, orphanBitmap, true);
+
+    expect(updated).toBe(false);
+    expect(orphanBitmap.close).toHaveBeenCalledTimes(1);
+    expect(store.getPoseCount()).toBe(0);
+  });
 });

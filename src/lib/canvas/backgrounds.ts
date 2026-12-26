@@ -140,6 +140,41 @@ export interface Canvas2DFillContext {
   beginPath: () => void;
   arc: (x: number, y: number, radius: number, startAngle: number, endAngle: number) => void;
   fill: () => void;
+  createPattern?: (
+    image: CanvasImageSource,
+    repetition: string | null,
+  ) => CanvasPattern | null;
+}
+
+// Cache offscreen tile untuk pattern berulang agar render motif O(1) (1 draw call)
+const cachedPatternTiles = new Map<string, HTMLCanvasElement>();
+
+function getOrCreateTilePattern(
+  ctx: Canvas2DFillContext,
+  key: string,
+  tileW: number,
+  tileH: number,
+  drawTile: (tCtx: CanvasRenderingContext2D) => void,
+): CanvasPattern | null {
+  if (
+    typeof document === "undefined" ||
+    typeof ctx.createPattern !== "function"
+  ) {
+    return null;
+  }
+
+  let tile = cachedPatternTiles.get(key);
+  if (!tile) {
+    tile = document.createElement("canvas");
+    tile.width = tileW;
+    tile.height = tileH;
+    const tCtx = tile.getContext("2d");
+    if (!tCtx) return null;
+    drawTile(tCtx);
+    cachedPatternTiles.set(key, tile);
+  }
+
+  return ctx.createPattern(tile, "repeat");
 }
 
 // Koordinat bintang deterministik (dalam rasio 0..1) agar tidak berkedip di Dual-GIF
@@ -184,15 +219,26 @@ export function drawBackgroundToCanvas(
 
   switch (backgroundId) {
     case "sakura-dots": {
+      const pattern = getOrCreateTilePattern(ctx, "sakura-dots", 16, 16, (tCtx) => {
+        tCtx.fillStyle = "#FFF5F8";
+        tCtx.fillRect(0, 0, 16, 16);
+        tCtx.fillStyle = "#F2B6CE";
+        tCtx.beginPath();
+        tCtx.arc(8, 8, 1.5, 0, Math.PI * 2);
+        tCtx.fill();
+      });
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, width, height);
+        return;
+      }
       ctx.fillStyle = "#FFF5F8";
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = "#F2B6CE";
       const step = 16;
       for (let y = 8; y < height; y += step) {
         for (let x = 8; x < width; x += step) {
-          ctx.beginPath();
-          ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillRect(x - 1, y - 1, 3, 3);
         }
       }
       return;
@@ -200,6 +246,25 @@ export function drawBackgroundToCanvas(
 
     case "checker-pink": {
       const size = 24;
+      const pattern = getOrCreateTilePattern(
+        ctx,
+        "checker-pink",
+        size * 2,
+        size * 2,
+        (tCtx) => {
+          tCtx.fillStyle = "#FFE4EE";
+          tCtx.fillRect(0, 0, size, size);
+          tCtx.fillRect(size, size, size, size);
+          tCtx.fillStyle = "#FFD1E3";
+          tCtx.fillRect(size, 0, size, size);
+          tCtx.fillRect(0, size, size, size);
+        },
+      );
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, width, height);
+        return;
+      }
       for (let y = 0; y < height; y += size) {
         for (let x = 0; x < width; x += size) {
           const isEven = (Math.floor(x / size) + Math.floor(y / size)) % 2 === 0;
@@ -211,10 +276,28 @@ export function drawBackgroundToCanvas(
     }
 
     case "arcade-grid": {
+      const step = 20;
+      const pattern = getOrCreateTilePattern(
+        ctx,
+        "arcade-grid",
+        step,
+        step,
+        (tCtx) => {
+          tCtx.fillStyle = "#FFF5F8";
+          tCtx.fillRect(0, 0, step, step);
+          tCtx.fillStyle = "#F2B6CE";
+          tCtx.fillRect(0, 0, 1, step);
+          tCtx.fillRect(0, 0, step, 1);
+        },
+      );
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, width, height);
+        return;
+      }
       ctx.fillStyle = "#FFF5F8";
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = "#F2B6CE";
-      const step = 20;
       for (let x = 0; x < width; x += step) {
         ctx.fillRect(x, 0, 1, height);
       }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BoothStepper } from "@/components/ui/BoothStepper";
 import { Footer } from "@/components/ui/Footer";
 import { Navbar } from "@/components/ui/Navbar";
@@ -39,11 +39,11 @@ import {
   type GridRows,
 } from "@/lib/canvas/grid-layout";
 import { GifWorkerClient } from "@/lib/canvas/gif-worker-client";
+import { drawTransformedSource } from "@/lib/mediapipe/segmenter";
 import {
-  initSelfieSegmenter,
-  renderVideoCutoutToCanvas,
-  type SegmenterStatus,
-} from "@/lib/mediapipe/segmenter";
+  abortHdRemovalWorker,
+  removeBackgroundHdFromBitmap,
+} from "@/lib/mediapipe/hd-remover";
 import { EASE_OUT } from "@/lib/motion/presets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
@@ -54,6 +54,7 @@ import { CountdownOverlay } from "./CountdownOverlay";
 import { SessionTimer } from "./SessionTimer";
 import { StripProgressPanel } from "./StripProgressPanel";
 import {
+  BgRemovalProgressModal,
   CameraPermissionModal,
   ExitConfirmModal,
   RenderProgressModal,
@@ -278,8 +279,15 @@ export function SoloStudioClient() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([]);
   const [activeDeviceIndex, setActiveDeviceIndex] = useState(0);
-  const [segmenterStatus, setSegmenterStatus] =
-    useState<SegmenterStatus>("idle");
+
+  // Batch AI HD removal cut-scene (Langkah 2 -> Langkah 3)
+  const [bgModalOpen, setBgModalOpen] = useState(false);
+  const [bgActivePoseIdx, setBgActivePoseIdx] = useState(0);
+  const [bgCleanedIndices, setBgCleanedIndices] = useState<number[]>([]);
+  const [bgProgressPercent, setBgProgressPercent] = useState(0);
+  const [bgProgressText, setBgProgressText] = useState(
+    "Menyiapkan AI Scanner...",
+  );
 
   // Countdown & capture HUD states
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
@@ -314,6 +322,8 @@ export function SoloStudioClient() {
   const pendingArtifactsRef = useRef<PendingRenderedArtifacts | null>(null);
   const gifWorkerRef = useRef<GifWorkerClient | null>(null);
   const activePoseRef = useRef(currentPoseIndex);
+  const bgSkipRef = useRef(false);
+  const sessionGenerationRef = useRef(0);
 
   useEffect(() => {
     transformsRef.current = transforms;
@@ -372,6 +382,10 @@ export function SoloStudioClient() {
 
   const cleanupAllStudioResources = useCallback(() => {
     captureCancelledRef.current = true;
+    bgSkipRef.current = true;
+    sessionGenerationRef.current += 1;
+    abortHdRemovalWorker();
+    setBgModalOpen(false);
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -472,12 +486,6 @@ export function SoloStudioClient() {
         } catch {
           // Abaikan jika browser membatasi enumerateDevices
         }
-
-        // Inisialisasi MediaPipe Selfie Segmenter secara lazy di latar belakang
-        setSegmenterStatus("loading");
-        void initSelfieSegmenter().then((instance) => {
-          setSegmenterStatus(instance ? "ready" : "unavailable");
-        });
       } catch (error) {
         const message =
           error instanceof DOMException && error.name === "NotAllowedError"
@@ -574,9 +582,22 @@ export function SoloStudioClient() {
     toast,
   ]);
 
-  // 4. Loop Preview Live Kamera / Demo Kamera (throttled ~20 fps)
+  // 4a. Pasang ulang MediaStream ke <video> native setiap kembali ke Langkah 2
   useEffect(() => {
-    if (activeStep !== 2) {
+    if (activeStep !== 2 || isDemoCamera || !cameraReady) return;
+    const videoEl = videoRef.current;
+    const stream = streamRef.current;
+    if (!videoEl || !stream) return;
+
+    if (videoEl.srcObject !== stream) {
+      videoEl.srcObject = stream;
+    }
+    void videoEl.play().catch(() => {});
+  }, [activeStep, cameraReady, isDemoCamera]);
+
+  // 4b. Loop animasi khusus Mode Demo Kamera (kamera asli berjalan native 60fps tanpa canvas!)
+  useEffect(() => {
+    if (activeStep !== 2 || !isDemoCamera) {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -584,17 +605,15 @@ export function SoloStudioClient() {
       return;
     }
 
-    if (!cameraReady && !isDemoCamera) return;
-
     if (!cutoutBufferCanvasRef.current) {
       const off = document.createElement("canvas");
-      off.width = 640;
-      off.height = 480;
+      off.width = 960;
+      off.height = 720;
       cutoutBufferCanvasRef.current = off;
     }
 
     let lastRenderTs = 0;
-    const targetFrameIntervalMs = 50; // ~20 fps hemat baterai mobile
+    const targetFrameIntervalMs = 50; // ~20 fps untuk karakter demo 16-bit
 
     const renderLoop = (now: number) => {
       rafRef.current = requestAnimationFrame(renderLoop);
@@ -609,28 +628,22 @@ export function SoloStudioClient() {
       if (!viewCtx) return;
 
       const t = transformsRef.current;
-
-      if (isDemoCamera) {
-        const cCtx = cutoutCanvas.getContext("2d");
-        if (cCtx) {
-          drawDemoCharacterCutout(
-            cCtx,
-            cutoutCanvas.width,
-            cutoutCanvas.height,
-            now,
-            {
-              mirror: t.mirror,
-              scale: t.scale,
-              bgRemovalEnabled: t.bgRemovalEnabled,
-              poseVariant: activePoseRef.current,
-            },
-          );
-        }
-      } else if (videoRef.current) {
-        renderVideoCutoutToCanvas(videoRef.current, cutoutCanvas, t);
+      const cCtx = cutoutCanvas.getContext("2d");
+      if (cCtx) {
+        drawDemoCharacterCutout(
+          cCtx,
+          cutoutCanvas.width,
+          cutoutCanvas.height,
+          now,
+          {
+            mirror: t.mirror,
+            scale: t.scale,
+            bgRemovalEnabled: t.bgRemovalEnabled,
+            poseVariant: activePoseRef.current,
+          },
+        );
       }
 
-      // Gambar viewfinder: papan catur transparansi (jika BG Removal aktif) + cutout subjek
       viewCtx.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
       if (t.bgRemovalEnabled) {
         drawTransparencyChecker(viewCtx, viewCanvas.width, viewCanvas.height);
@@ -654,15 +667,15 @@ export function SoloStudioClient() {
         rafRef.current = null;
       }
     };
-  }, [activeStep, cameraReady, isDemoCamera]);
+  }, [activeStep, isDemoCamera]);
 
-  // Helper: menangkap 1 frame cutout (RGBA transparan) sebagai ImageBitmap
+  // Helper: menangkap 1 frame instan dari video asli (tanpa AI) atau demo karakter
   const captureCutoutBitmap = useCallback(
     async (
       width: number,
       height: number,
       poseVariant: number,
-    ): Promise<{ bitmap: ImageBitmap; hasTransparency: boolean; blob?: Blob }> => {
+    ): Promise<{ bitmap: ImageBitmap; hasTransparency: boolean }> => {
       const tempCanvas = document.createElement("canvas");
       tempCanvas.width = width;
       tempCanvas.height = height;
@@ -681,11 +694,11 @@ export function SoloStudioClient() {
         }
         hasTransparency = t.bgRemovalEnabled;
       } else if (videoRef.current) {
-        hasTransparency = renderVideoCutoutToCanvas(
-          videoRef.current,
-          tempCanvas,
-          t,
-        );
+        const ctx = tempCanvas.getContext("2d");
+        if (ctx) {
+          drawTransformedSource(ctx, videoRef.current, width, height, t);
+        }
+        hasTransparency = false;
       }
 
       const bitmap = await createImageBitmap(tempCanvas);
@@ -714,7 +727,186 @@ export function SoloStudioClient() {
     [],
   );
 
-  // 5. Urutan Pengambilan Pose (Countdown 5s + Clip Sampling 10fps + Shutter Flash)
+  // 5a. Transisi Langkah 2 -> Langkah 3 dengan Cut-Scene Scanner Web Worker (isnet_fp16)
+  const proceedToBackgroundStep = useCallback(
+    async (forceRun = false) => {
+      if (isDemoCamera || (!forceRun && cutoutStore.hasAnyTransparency())) {
+        setStepDirection(1);
+        setStep(3);
+        return;
+      }
+
+      const layout = computeGridLayout(gridCols, gridRows);
+      const generation = sessionGenerationRef.current;
+      bgSkipRef.current = false;
+
+      // Jeda preview video selama AI bekerja agar resource fokus di Web Worker
+      videoRef.current?.pause();
+
+      const alreadyClean: number[] = [];
+      for (let i = 0; i < totalPoses; i += 1) {
+        if (cutoutStore.getPose(i)?.hasTransparency) {
+          alreadyClean.push(i);
+        }
+      }
+
+      setBgCleanedIndices(alreadyClean);
+      setBgActivePoseIdx(0);
+      setBgProgressPercent(Math.max(4, Math.round((alreadyClean.length / totalPoses) * 100)));
+      setBgProgressText("Memulai pemindai AI HD...");
+      setBgModalOpen(true);
+
+      let completedAll = false;
+      let progressTimerId: number | null = null;
+
+      try {
+        for (let poseIdx = 0; poseIdx < totalPoses; poseIdx += 1) {
+          if (bgSkipRef.current || generation !== sessionGenerationRef.current) {
+            break;
+          }
+
+          const pose = cutoutStore.getPose(poseIdx);
+          if (!pose || pose.hasTransparency) continue;
+
+          setBgActivePoseIdx(poseIdx);
+          setBgProgressText(`Memindai Pose ${poseIdx + 1} dari ${totalPoses}...`);
+
+          // Smooth asymptotic progress agar bar & angka selalu hidup selama inferensi ONNX
+          const segStart = (poseIdx / totalPoses) * 100;
+          const segEnd = ((poseIdx + 1) / totalPoses) * 100;
+          const segSoftCap = segStart + (segEnd - segStart) * 0.9;
+          let localPct = Math.max(segStart + 2, segStart);
+          setBgProgressPercent(Math.round(localPct));
+
+          let isDownloading = false;
+          progressTimerId = window.setInterval(() => {
+            if (
+              bgSkipRef.current ||
+              generation !== sessionGenerationRef.current ||
+              isDownloading
+            ) {
+              return;
+            }
+            const remaining = segSoftCap - localPct;
+            if (remaining > 0.35) {
+              localPct += Math.max(0.45, remaining * 0.08);
+              setBgProgressPercent(Math.min(99, Math.round(localPct)));
+            }
+          }, 180);
+
+          let hdBitmap: ImageBitmap | null = null;
+          try {
+            hdBitmap = await removeBackgroundHdFromBitmap(
+              pose.staticCutout,
+              layout.slotWidth,
+              layout.slotHeight,
+              ({ phase, ratio }) => {
+                if (
+                  bgSkipRef.current ||
+                  generation !== sessionGenerationRef.current
+                ) {
+                  return;
+                }
+                if (phase === "download" && ratio > 0 && ratio < 1) {
+                  isDownloading = true;
+                  const dlPct = segStart + (segEnd - segStart) * ratio * 0.5;
+                  localPct = Math.max(localPct, dlPct);
+                  setBgProgressPercent(Math.min(99, Math.round(localPct)));
+                  setBgProgressText(
+                    `Mengunduh model AI HD (${Math.round(ratio * 100)}%)...`,
+                  );
+                } else {
+                  isDownloading = false;
+                  setBgProgressText(
+                    `Memindai Pose ${poseIdx + 1} dari ${totalPoses}...`,
+                  );
+                }
+              },
+            );
+          } finally {
+            if (progressTimerId !== null) {
+              window.clearInterval(progressTimerId);
+              progressTimerId = null;
+            }
+          }
+
+          if (!hdBitmap) continue;
+
+          if (bgSkipRef.current || generation !== sessionGenerationRef.current) {
+            hdBitmap.close();
+            break;
+          }
+
+          const updated = cutoutStore.updateStaticCutout(poseIdx, hdBitmap, true);
+          if (updated) {
+            const hdThumbUrl = await createPoseThumbnailUrl(hdBitmap);
+            if (
+              bgSkipRef.current ||
+              generation !== sessionGenerationRef.current
+            ) {
+              if (hdThumbUrl) URL.revokeObjectURL(hdThumbUrl);
+              break;
+            }
+            setThumbnailUrls((prev) => {
+              const oldUrl = prev[poseIdx];
+              if (oldUrl) URL.revokeObjectURL(oldUrl);
+              return { ...prev, [poseIdx]: hdThumbUrl };
+            });
+            setBgCleanedIndices((prev) =>
+              prev.includes(poseIdx) ? prev : [...prev, poseIdx],
+            );
+            setPosesRevision((rev) => rev + 1);
+          }
+
+          setBgProgressPercent(Math.round(segEnd));
+        }
+
+        if (!bgSkipRef.current && generation === sessionGenerationRef.current) {
+          completedAll = true;
+          setBgActivePoseIdx(totalPoses);
+          setBgProgressPercent(100);
+          setBgProgressText("Semua latar bersih! Menuju Atur Latar...");
+          await waitMs(480);
+        }
+      } finally {
+        if (progressTimerId !== null) {
+          window.clearInterval(progressTimerId);
+        }
+        // Bebaskan memori Web Worker ONNX (~200-400 MB) segera setelah selesai agar Langkah 3 enteng
+        abortHdRemovalWorker();
+        if (generation === sessionGenerationRef.current && !bgSkipRef.current) {
+          setBgModalOpen(false);
+          setCaptureStatus("review");
+          setStepDirection(1);
+          setStep(3);
+          if (!completedAll && !cutoutStore.hasAnyTransparency()) {
+            void videoRef.current?.play().catch(() => {});
+          }
+        }
+      }
+    },
+    [
+      createPoseThumbnailUrl,
+      gridCols,
+      gridRows,
+      isDemoCamera,
+      setCaptureStatus,
+      setStep,
+      totalPoses,
+    ],
+  );
+
+  // Skip instan (< 10ms): langsung hentikan Web Worker & pindah ke Langkah 3
+  function handleSkipBgRemoval() {
+    bgSkipRef.current = true;
+    abortHdRemovalWorker();
+    setBgModalOpen(false);
+    setCaptureStatus("review");
+    setStepDirection(1);
+    setStep(3);
+  }
+
+  // 5b. Urutan Pengambilan Pose Instan 60fps (Countdown 5s + Clip Sampling 10fps + Shutter Flash)
   const runCaptureSequence = useCallback(
     async (targetIndices: number[]) => {
       if (!cameraReady && !isDemoCamera) {
@@ -790,7 +982,7 @@ export function SoloStudioClient() {
           break;
         }
 
-        // t = 0: Jepret Static Cutout Resolusi Slot + Shutter Flash!
+        // t = 0: Jepret Static Cutout Resolusi Slot instan + Shutter Flash!
         setCaptureStatus("capturing");
         setShutterFlash(true);
         window.setTimeout(() => setShutterFlash(false), 240);
@@ -844,10 +1036,9 @@ export function SoloStudioClient() {
       const finalCount = cutoutStore.getPoseCount();
       if (finalCount >= totalPoses) {
         setCaptureStatus("review");
-        await waitMs(550);
+        await waitMs(450);
         if (!captureCancelledRef.current) {
-          setStepDirection(1);
-          setStep(3);
+          await proceedToBackgroundStep();
         }
       } else {
         setCaptureStatus("idle");
@@ -860,9 +1051,9 @@ export function SoloStudioClient() {
       gridCols,
       gridRows,
       isDemoCamera,
+      proceedToBackgroundStep,
       setCaptureStatus,
       setCurrentPoseIndex,
-      setStep,
       totalPoses,
     ],
   );
@@ -897,6 +1088,11 @@ export function SoloStudioClient() {
 
   function handleRetakeAll() {
     captureCancelledRef.current = true;
+    bgSkipRef.current = true;
+    sessionGenerationRef.current += 1;
+    abortHdRemovalWorker();
+    setBgModalOpen(false);
+    setBgCleanedIndices([]);
     cutoutStore.clearAll();
     revokeAllThumbnails();
     pendingArtifactsRef.current = null;
@@ -905,6 +1101,7 @@ export function SoloStudioClient() {
     setPosesRevision((rev) => rev + 1);
     setStepDirection(-1);
     setStep(2);
+    void videoRef.current?.play().catch(() => {});
   }
 
   function handleSwitchCamera() {
@@ -923,7 +1120,6 @@ export function SoloStudioClient() {
     setCameraReady(true);
     setCameraError(null);
     setCameraModalOpen(false);
-    setSegmenterStatus("ready");
     toast({
       variant: "info",
       title: "MODE DEMO KAMERA AKTIF",
@@ -1191,15 +1387,22 @@ export function SoloStudioClient() {
     }
   }
 
-  // Daftar pose terkini (dibaca dari cutoutStore saat revisi berubah)
-  const currentPoses = Array.from({ length: totalPoses }, (_, index) => {
+  // Memoize agar detak timer 1 detik tidak membuat array baru & memicu redraw kanvas Langkah 3
+  const currentPoses = useMemo(() => {
     void posesRevision;
-    return cutoutStore.getPose(index);
-  });
-  const hasTransparency = (() => {
+    return Array.from({ length: totalPoses }, (_, index) =>
+      cutoutStore.getPose(index),
+    );
+  }, [posesRevision, totalPoses]);
+
+  const hasTransparency = useMemo(() => {
     void posesRevision;
     return cutoutStore.hasAnyTransparency();
-  })();
+  }, [posesRevision]);
+
+  const handleRetryBgRemoval = useCallback(() => {
+    void proceedToBackgroundStep(true);
+  }, [proceedToBackgroundStep]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
@@ -1208,16 +1411,6 @@ export function SoloStudioClient() {
         backLabel="← Ubah Frame"
         backHref="/create?mode=solo"
         hideFloatingIsland
-      />
-
-      {/* Hidden video element (kompatibel iOS Safari: playsInline + muted + autoPlay) */}
-      <video
-        ref={videoRef}
-        playsInline
-        muted
-        autoPlay
-        aria-hidden="true"
-        className="pointer-events-none fixed h-px w-px opacity-0"
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-5">
@@ -1298,15 +1491,29 @@ export function SoloStudioClient() {
                   bodyClassName="bg-surface-elevated p-4 sm:p-5"
                 >
                   <div className="space-y-3.5">
-                    {/* Viewfinder Kanvas 4:3 (ukuran pas above-the-fold di desktop 1440x900) */}
+                    {/* Viewfinder Kanvas 4:3 — Kamera asli pakai <video> native 60fps tanpa beban AI */}
                     <div className="relative mx-auto aspect-[4/3] w-full max-w-[540px] overflow-hidden border-2 border-border-strong bg-on-surface shadow-pixel-sm">
-                      <canvas
-                        ref={viewfinderCanvasRef}
-                        width={640}
-                        height={480}
-                        aria-label="Pratinjau kamera langsung Studio Solo"
-                        className="block h-full w-full object-cover"
-                      />
+                      {isDemoCamera ? (
+                        <canvas
+                          ref={viewfinderCanvasRef}
+                          width={960}
+                          height={720}
+                          aria-label="Pratinjau kamera demo Studio Solo"
+                          className="block h-full w-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          ref={videoRef}
+                          playsInline
+                          muted
+                          autoPlay
+                          aria-label="Pratinjau kamera langsung Studio Solo"
+                          style={{
+                            transform: `scaleX(${transforms.mirror ? -1 : 1}) scale(${transforms.scale})`,
+                          }}
+                          className="block h-full w-full object-cover transition-transform duration-150 ease-out"
+                        />
+                      )}
 
                       {/* HUD Pojok Kiri Atas (tenang saat idle, berkedip hidup saat take foto) */}
                       <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
@@ -1325,17 +1532,6 @@ export function SoloStudioClient() {
                                 ? "KAMERA LIVE"
                                 : "MENYIAPKAN..."}
                         </span>
-
-                        {transforms.bgRemovalEnabled ? (
-                          <span className="border-2 border-border-strong bg-tertiary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface">
-                            AI BG:{" "}
-                            {segmenterStatus === "ready"
-                              ? "AKTIF"
-                              : segmenterStatus === "loading"
-                                ? "MEMUAT"
-                                : "OFFLINE"}
-                          </span>
-                        ) : null}
                       </div>
 
                       {/* Placeholder jika kamera belum siap & modal ditutup */}
@@ -1389,25 +1585,18 @@ export function SoloStudioClient() {
                       captureStatus={captureStatus}
                       capturedCount={capturedCount}
                       totalPoses={totalPoses}
-                      segmenterStatus={segmenterStatus}
                       cameraCount={cameraDevices.length}
                       isDemoCamera={isDemoCamera}
                       onToggleMirror={() =>
                         updateTransforms({ mirror: !transforms.mirror })
                       }
-                      onToggleBgRemoval={() =>
-                        updateTransforms({
-                          bgRemovalEnabled: !transforms.bgRemovalEnabled,
-                        })
-                      }
                       onScaleChange={(scale) => updateTransforms({ scale })}
                       onSwitchCamera={handleSwitchCamera}
                       onStartCapture={handleStartCapture}
                       onRetakeAll={handleRetakeAll}
-                      onContinueToBackground={() => {
-                        setStepDirection(1);
-                        setStep(3);
-                      }}
+                      onContinueToBackground={() =>
+                        void proceedToBackgroundStep()
+                      }
                     />
                   </div>
                 </PixelWindow>
@@ -1423,10 +1612,9 @@ export function SoloStudioClient() {
                   activePoseIndex={currentPoseIndex}
                   isCapturing={isTakingPhoto}
                   onRetakeSinglePose={handleRetakeSinglePose}
-                  onContinueToBackground={() => {
-                    setStepDirection(1);
-                    setStep(3);
-                  }}
+                  onContinueToBackground={() =>
+                    void proceedToBackgroundStep()
+                  }
                 />
               </div>
             </motion.section>
@@ -1459,6 +1647,7 @@ export function SoloStudioClient() {
                 isProcessing={captureStatus === "processing"}
                 onSelectBackground={setBackground}
                 onSelectFilter={setFilter}
+                onRetryBgRemoval={!isDemoCamera ? handleRetryBgRemoval : undefined}
                 onBackToRetake={handleRetakeAll}
                 onSaveAndProcess={handleSaveAndProcess}
               />
@@ -1484,6 +1673,18 @@ export function SoloStudioClient() {
         capturedCount={capturedCount}
         onCancel={() => setExitModalOpen(false)}
         onConfirmExit={handleConfirmExit}
+      />
+
+      <BgRemovalProgressModal
+        open={bgModalOpen}
+        gridCols={gridCols}
+        gridRows={gridRows}
+        thumbnailUrls={thumbnailUrls}
+        cleanedPoseIndices={bgCleanedIndices}
+        activePoseIndex={bgActivePoseIdx}
+        percent={bgProgressPercent}
+        statusText={bgProgressText}
+        onSkip={handleSkipBgRemoval}
       />
 
       <RenderProgressModal

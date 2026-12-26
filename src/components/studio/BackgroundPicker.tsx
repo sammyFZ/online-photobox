@@ -123,6 +123,7 @@ export interface BackgroundPickerProps {
   isProcessing: boolean;
   onSelectBackground: (type: BgCategoryOption, value: string) => void;
   onSelectFilter: (filter: BoothFilter) => void;
+  onRetryBgRemoval?: () => void;
   onBackToRetake: () => void;
   onSaveAndProcess: () => void;
 }
@@ -144,6 +145,7 @@ export function BackgroundPicker({
   isProcessing,
   onSelectBackground,
   onSelectFilter,
+  onRetryBgRemoval,
   onBackToRetake,
   onSaveAndProcess,
 }: BackgroundPickerProps) {
@@ -153,6 +155,7 @@ export function BackgroundPicker({
     isValidHexColor(bgValue) ? bgValue.toUpperCase() : "#FF9EC4",
   );
   const [flashTick, setFlashTick] = useState(0);
+  const [shuffleCount, setShuffleCount] = useState(0);
 
   const frameMeta = getFrameStyleById(frameStyle);
   const poseCount = gridCols * gridRows;
@@ -167,28 +170,32 @@ export function BackgroundPicker({
     [],
   );
 
-  // Render ulang pratinjau kanvas secara instan tiap latar, filter, atau pose berubah
+  // Render ulang pratinjau kanvas secara terjadwal (RAF) agar tidak menumpuk di main thread
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     if (!canvas) return;
 
     let cancelled = false;
-    void renderStripToCanvas(canvas, {
-      gridCols,
-      gridRows,
-      frameStyle,
-      backgroundId: bgValue,
-      filter,
-      poses,
-      outputScale: 0.45,
-    }).catch((err) => {
-      if (!cancelled) {
-        console.warn("[DuoSnap] Gagal memperbarui pratinjau strip:", err);
-      }
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      void renderStripToCanvas(canvas, {
+        gridCols,
+        gridRows,
+        frameStyle,
+        backgroundId: bgValue,
+        filter,
+        poses,
+        outputScale: 0.45,
+      }).catch((err) => {
+        if (!cancelled) {
+          console.warn("[DuoSnap] Gagal memperbarui pratinjau strip:", err);
+        }
+      });
     });
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(rafId);
     };
   }, [bgValue, filter, frameStyle, gridCols, gridRows, poses]);
 
@@ -249,6 +256,7 @@ export function BackgroundPicker({
       BACKGROUND_PRESETS[0];
     if (!chosen) return;
     onSelectBackground(chosen.category, chosen.id);
+    setShuffleCount((c) => c + 1);
     setFlashTick((t) => t + 1);
   }
 
@@ -261,25 +269,14 @@ export function BackgroundPicker({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      {/* Kolom Kiri: Pratinjau Strip Gabungan Live */}
-      <div className="lg:col-span-5">
+      {/* Kolom Kiri: Stage Pratinjau Strip Gabungan (murni viewport, sticky di desktop) */}
+      <div className="lg:sticky lg:top-6 lg:col-span-5">
         <PixelWindow
           title="PRATINJAU_HASIL.EXE"
           rightSlot={
-            <button
-              type="button"
-              onClick={handleRandomBackground}
-              className="btn-arcade inline-flex min-h-[30px] items-center gap-1 bg-secondary px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary"
-            >
-              <Image
-                src="/icons/pixel/spark.svg"
-                alt=""
-                width={12}
-                height={12}
-                className="h-3 w-3"
-              />
-              <span>ACAK</span>
-            </button>
+            <span className="border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface">
+              {gridCols}×{gridRows}
+            </span>
           }
           bodyClassName="bg-surface p-4 sm:p-5"
           footerSlot={
@@ -294,7 +291,15 @@ export function BackgroundPicker({
           }
         >
           <div className="flex flex-col items-center">
-            <div className="relative mx-auto w-full max-w-[300px] border-2 border-border-strong bg-surface-elevated p-2 shadow-pixel-md">
+            <motion.div
+              animate={
+                !prefersReducedMotion && flashTick > 0
+                  ? { scale: [0.985, 1] }
+                  : undefined
+              }
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+              className="relative mx-auto w-full max-w-[300px] border-2 border-border-strong bg-surface-elevated p-2 shadow-pixel-md"
+            >
               <canvas
                 ref={previewCanvasRef}
                 aria-label="Pratinjau photo strip dengan latar dan filter pilihan"
@@ -304,35 +309,55 @@ export function BackgroundPicker({
                 <motion.span
                   key={flashTick}
                   aria-hidden="true"
-                  initial={{ opacity: 0.45 }}
+                  initial={{ opacity: 0.42 }}
                   animate={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: EASE_OUT }}
                   className="pointer-events-none absolute inset-0 bg-surface-elevated"
                 />
               ) : null}
-            </div>
+            </motion.div>
 
             {!hasTransparency ? (
-              <div className="mt-4 flex items-start gap-2 border-2 border-border-strong bg-secondary/40 px-3 py-2 text-xs leading-relaxed text-on-surface">
-                <Image
-                  src="/icons/pixel/alert.svg"
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                />
-                <p>
-                  AI Hapus Latar sedang nonaktif saat jepretan diambil, sehingga
-                  penggantian latar hanya terlihat di area tepi/transparan.
-                  Filter warna tetap aktif penuh!
-                </p>
+              <div className="mt-4 w-full space-y-2.5 border-2 border-border-strong bg-secondary/35 p-3 text-xs leading-relaxed text-on-surface">
+                <div className="flex items-start gap-2">
+                  <Image
+                    src="/icons/pixel/alert.svg"
+                    alt=""
+                    width={16}
+                    height={16}
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <p>
+                    Foto sedang memakai <strong>latar asli ruangan</strong>.
+                    Filter warna tetap aktif penuh, atau jalankan AI Hapus Latar
+                    sekarang untuk mengganti background.
+                  </p>
+                </div>
+                {onRetryBgRemoval ? (
+                  <PixelButton
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                    disabled={isProcessing}
+                    onClick={onRetryBgRemoval}
+                  >
+                    <Image
+                      src="/icons/pixel/spark.svg"
+                      alt=""
+                      width={14}
+                      height={14}
+                      className="h-3.5 w-3.5 shrink-0"
+                    />
+                    <span>Hapus Latar AI Sekarang</span>
+                  </PixelButton>
+                ) : null}
               </div>
             ) : null}
           </div>
         </PixelWindow>
       </div>
 
-      {/* Kolom Kanan: Panel Pengaturan Background & Filter */}
+      {/* Kolom Kanan: Panel Pengaturan Background & Filter (seluruh kontrol berkumpul di sini) */}
       <div className="lg:col-span-7">
         <PixelWindow
           title="ATUR_LATAR.EXE"
@@ -354,11 +379,11 @@ export function BackgroundPicker({
               </h2>
               <p className="mt-1 text-sm text-on-surface-muted">
                 Pilih latar belakang yang menyatu untuk seluruh pose strip PNG
-                dan Dual-GIF kamu, lalu sentuh dengan filter warna favorit.
+                dan sentuh dengan filter warna favorit.
               </p>
             </div>
 
-            {/* 1. Dropdown Kategori Latar (PixelSelect 16-bit) */}
+            {/* 1. Dropdown Kategori Latar + Tombol Acak Latar (Spatial Proximity) */}
             <div className="space-y-2">
               <label
                 htmlFor="bg-category-select"
@@ -366,13 +391,43 @@ export function BackgroundPicker({
               >
                 1. KATEGORI LATAR BELAKANG
               </label>
-              <PixelSelect
-                id="bg-category-select"
-                ariaLabel="Pilih kategori latar belakang"
-                value={bgType}
-                options={BG_CATEGORY_OPTIONS}
-                onChange={handleCategoryChange}
-              />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                <div className="min-w-0 flex-1">
+                  <PixelSelect
+                    id="bg-category-select"
+                    ariaLabel="Pilih kategori latar belakang"
+                    value={bgType}
+                    options={BG_CATEGORY_OPTIONS}
+                    onChange={handleCategoryChange}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={handleRandomBackground}
+                  className="btn-arcade inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 bg-secondary px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { rotate: shuffleCount * 180 }
+                    }
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex h-4 w-4 items-center justify-center"
+                  >
+                    <Image
+                      src="/icons/pixel/spark.svg"
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="h-4 w-4"
+                    />
+                  </motion.span>
+                  <span>ACAK LATAR</span>
+                </button>
+              </div>
             </div>
 
             {/* 2. Swatch Picker sesuai kategori */}
@@ -395,13 +450,21 @@ export function BackgroundPicker({
                           type="button"
                           onClick={() => handlePresetClick("motif", preset.id)}
                           aria-pressed={isActive}
-                          className={`btn-arcade flex min-h-[76px] flex-col items-start justify-between gap-2 p-2.5 text-left transition-colors ${
+                          className={`btn-arcade relative flex min-h-[84px] flex-col items-start justify-between gap-2 overflow-hidden p-2.5 text-left ${
                             isActive
-                              ? "bg-secondary text-on-secondary shadow-pixel-sm"
+                              ? "text-on-secondary shadow-pixel-sm"
                               : "bg-surface text-on-surface shadow-pixel-pink hover:bg-surface-tinted"
                           }`}
                         >
-                          <div className="flex w-full items-center justify-between gap-2">
+                          {isActive ? (
+                            <motion.span
+                              layoutId="bg-swatch-motif"
+                              transition={SPRING_SNAPPY}
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-secondary"
+                            />
+                          ) : null}
+                          <div className="relative z-10 flex w-full items-center justify-between gap-2">
                             <span
                               style={getPresetSwatchCss(preset.id)}
                               aria-hidden="true"
@@ -413,9 +476,14 @@ export function BackgroundPicker({
                               </span>
                             ) : null}
                           </div>
-                          <span className="font-headline text-[11px] font-bold tracking-[0.04em]">
-                            {preset.name}
-                          </span>
+                          <div className="relative z-10 flex flex-col items-start gap-0.5">
+                            <span className="font-headline text-[11px] leading-tight font-bold tracking-[0.04em]">
+                              {preset.name}
+                            </span>
+                            <span className="font-mono text-[10px] opacity-70">
+                              Motif Arcade
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
@@ -437,13 +505,21 @@ export function BackgroundPicker({
                           type="button"
                           onClick={() => handlePresetClick("solid", preset.id)}
                           aria-pressed={isActive}
-                          className={`btn-arcade flex min-h-[76px] flex-col items-start justify-between gap-2 p-2.5 text-left transition-colors ${
+                          className={`btn-arcade relative flex min-h-[84px] flex-col items-start justify-between gap-2 overflow-hidden p-2.5 text-left ${
                             isActive
-                              ? "bg-secondary text-on-secondary shadow-pixel-sm"
+                              ? "text-on-secondary shadow-pixel-sm"
                               : "bg-surface text-on-surface shadow-pixel-pink hover:bg-surface-tinted"
                           }`}
                         >
-                          <div className="flex w-full items-center justify-between gap-2">
+                          {isActive ? (
+                            <motion.span
+                              layoutId="bg-swatch-solid"
+                              transition={SPRING_SNAPPY}
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-secondary"
+                            />
+                          ) : null}
+                          <div className="relative z-10 flex w-full items-center justify-between gap-2">
                             <span
                               style={getPresetSwatchCss(preset.id)}
                               aria-hidden="true"
@@ -455,8 +531,8 @@ export function BackgroundPicker({
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex w-full items-center justify-between gap-1">
-                            <span className="font-headline text-[11px] font-bold tracking-[0.04em]">
+                          <div className="relative z-10 flex flex-col items-start gap-0.5">
+                            <span className="font-headline text-[11px] leading-tight font-bold tracking-[0.04em]">
                               {preset.name}
                             </span>
                             <span className="font-mono text-[10px] opacity-75">
