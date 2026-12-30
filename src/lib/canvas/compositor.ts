@@ -82,7 +82,10 @@ export function loadFrameOverlayImage(
     const img = new window.Image();
     img.decoding = "async";
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      frameOverlayCache.delete(frameStyle);
+      resolve(null);
+    };
     img.src = meta.assetPath;
   });
 
@@ -398,13 +401,12 @@ export interface DualGifFramesBundle {
 }
 
 /**
- * Merender seluruh frame RGBA untuk:
- * 1. `highlight.gif` (`480x360`, Pose 1 -> Pose K berurutan, <= 5000 ms)
- * 2. `live-strip.gif` (layout grid utuh <= 440x720, semua slot ping-pong serentak, <= 5000 ms)
+ * Merender frame RGBA khusus `highlight.gif` (`480x360`, Pose 1 -> Pose K, <= 5000 ms).
+ * Dipisahkan agar dapat di-encode berurutan sebelum `live-strip.gif` demi memangkas puncak RAM mobile.
  */
-export async function composeDualGifFrames(
+export function composeHighlightGifFrames(
   options: Omit<ComposeStripOptions, "clipFrameIndex" | "outputScale">,
-): Promise<DualGifFramesBundle> {
+): GifFramePayload {
   const layout = computeGridLayout(options.gridCols, options.gridRows);
   const sampling = getGifSamplingConfig(layout.poseCount);
   const safeBackgroundId = isValidBackgroundId(options.backgroundId)
@@ -412,21 +414,17 @@ export async function composeDualGifFrames(
     : DEFAULT_BACKGROUND_ID;
   const filterCss = getFilterCssString(options.filter);
   const frameMeta = getFrameStyleById(options.frameStyle);
-  const dateLabel = options.dateLabel ?? formatStripDateLabel();
 
-  // --- 1. Highlight GIF frames (480x360, berurutan Pose 1 -> Pose K) ---
   const highlightCanvas = document.createElement("canvas");
   highlightCanvas.width = CLIP_FRAME_WIDTH;
   highlightCanvas.height = CLIP_FRAME_HEIGHT;
   const hCtx = highlightCanvas.getContext("2d", { willReadFrequently: true });
   if (!hCtx) {
+    releaseScratchCanvas(highlightCanvas);
     throw new Error("Context 2D untuk highlight.gif tidak tersedia.");
   }
 
   const highlightFrames: Uint8ClampedArray[] = [];
-  const liveStripFrames: Uint8ClampedArray[] = [];
-  let liveCanvasWidth = layout.liveStrip.width;
-  let liveCanvasHeight = layout.liveStrip.height;
 
   try {
     for (let poseIdx = 0; poseIdx < layout.poseCount; poseIdx += 1) {
@@ -479,15 +477,33 @@ export async function composeDualGifFrames(
           CLIP_FRAME_WIDTH,
           CLIP_FRAME_HEIGHT,
         );
-        highlightFrames.push(new Uint8ClampedArray(imageData.data));
+        highlightFrames.push(imageData.data);
       }
     }
   } finally {
     releaseScratchCanvas(highlightCanvas);
   }
 
-  // --- 2. Live-Strip GIF frames (grid penuh <= 440x720, ping-pong serentak) ---
+  return {
+    width: CLIP_FRAME_WIDTH,
+    height: CLIP_FRAME_HEIGHT,
+    delayMs: sampling.frameDelayMs,
+    durationMs: highlightFrames.length * sampling.frameDelayMs,
+    frames: highlightFrames,
+  };
+}
+
+/**
+ * Merender frame RGBA khusus `live-strip.gif` (layout grid utuh <= 440x720, ping-pong serentak, <= 5000 ms).
+ */
+export async function composeLiveStripGifFrames(
+  options: Omit<ComposeStripOptions, "clipFrameIndex" | "outputScale">,
+): Promise<GifFramePayload> {
+  const layout = computeGridLayout(options.gridCols, options.gridRows);
+  const sampling = getGifSamplingConfig(layout.poseCount);
+  const dateLabel = options.dateLabel ?? formatStripDateLabel();
   const pingPongIndices = buildPingPongIndices(sampling.framesPerPose);
+
   const liveCanvas = document.createElement("canvas");
   liveCanvas.width = layout.liveStrip.width;
   liveCanvas.height = layout.liveStrip.height;
@@ -496,6 +512,10 @@ export async function composeDualGifFrames(
     releaseScratchCanvas(liveCanvas);
     throw new Error("Context 2D untuk live-strip.gif tidak tersedia.");
   }
+
+  const liveStripFrames: Uint8ClampedArray[] = [];
+  let liveCanvasWidth = layout.liveStrip.width;
+  let liveCanvasHeight = layout.liveStrip.height;
 
   try {
     for (const frameIdx of pingPongIndices) {
@@ -512,7 +532,7 @@ export async function composeDualGifFrames(
         liveCanvas.width,
         liveCanvas.height,
       );
-      liveStripFrames.push(new Uint8ClampedArray(imageData.data));
+      liveStripFrames.push(imageData.data);
     }
     liveCanvasWidth = liveCanvas.width;
     liveCanvasHeight = liveCanvas.height;
@@ -521,19 +541,21 @@ export async function composeDualGifFrames(
   }
 
   return {
-    highlight: {
-      width: CLIP_FRAME_WIDTH,
-      height: CLIP_FRAME_HEIGHT,
-      delayMs: sampling.frameDelayMs,
-      durationMs: highlightFrames.length * sampling.frameDelayMs,
-      frames: highlightFrames,
-    },
-    liveStrip: {
-      width: liveCanvasWidth,
-      height: liveCanvasHeight,
-      delayMs: sampling.frameDelayMs,
-      durationMs: liveStripFrames.length * sampling.frameDelayMs,
-      frames: liveStripFrames,
-    },
+    width: liveCanvasWidth,
+    height: liveCanvasHeight,
+    delayMs: sampling.frameDelayMs,
+    durationMs: liveStripFrames.length * sampling.frameDelayMs,
+    frames: liveStripFrames,
   };
+}
+
+/**
+ * Merender seluruh frame RGBA untuk `highlight.gif` & `live-strip.gif`.
+ */
+export async function composeDualGifFrames(
+  options: Omit<ComposeStripOptions, "clipFrameIndex" | "outputScale">,
+): Promise<DualGifFramesBundle> {
+  const highlight = composeHighlightGifFrames(options);
+  const liveStrip = await composeLiveStripGifFrames(options);
+  return { highlight, liveStrip };
 }

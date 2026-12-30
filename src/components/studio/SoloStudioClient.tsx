@@ -15,8 +15,9 @@ import type {
   InitSessionResponseData,
 } from "@/lib/api/types";
 import {
-  composeDualGifFrames,
   composeFinalStripPngBlob,
+  composeHighlightGifFrames,
+  composeLiveStripGifFrames,
 } from "@/lib/canvas/compositor";
 import {
   cutoutStore,
@@ -39,7 +40,11 @@ import {
   type GridRows,
 } from "@/lib/canvas/grid-layout";
 import { GifWorkerClient } from "@/lib/canvas/gif-worker-client";
-import { drawTransformedSource } from "@/lib/mediapipe/segmenter";
+import { processClipCutoutsBatch } from "@/lib/mediapipe/clip-batch";
+import {
+  disposeSelfieSegmenter,
+  drawTransformedSource,
+} from "@/lib/mediapipe/segmenter";
 import {
   abortHdRemovalWorker,
   removeBackgroundHdFromBitmap,
@@ -334,6 +339,8 @@ export function SoloStudioClient() {
   const activePoseRef = useRef(currentPoseIndex);
   const bgSkipRef = useRef(false);
   const sessionGenerationRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const cameraStartGenRef = useRef(0);
 
   useEffect(() => {
     transformsRef.current = transforms;
@@ -343,13 +350,21 @@ export function SoloStudioClient() {
     activePoseRef.current = currentPoseIndex;
   }, [currentPoseIndex]);
 
-  useEffect(() => {
-    thumbnailUrlsRef.current = thumbnailUrls;
-  }, [thumbnailUrls]);
-
-  useEffect(() => {
-    localExportRef.current = localExport;
-  }, [localExport]);
+  const setPoseThumbnailUrl = useCallback((poseIdx: number, nextUrl: string | null) => {
+    const prevMap = thumbnailUrlsRef.current;
+    const oldUrl = prevMap[poseIdx];
+    if (oldUrl && oldUrl !== nextUrl) {
+      URL.revokeObjectURL(oldUrl);
+    }
+    const nextMap = { ...prevMap };
+    if (nextUrl) {
+      nextMap[poseIdx] = nextUrl;
+    } else {
+      delete nextMap[poseIdx];
+    }
+    thumbnailUrlsRef.current = nextMap;
+    setThumbnailUrls(nextMap);
+  }, []);
 
   const totalPoses = gridCols * gridRows;
   const capturedCount = Object.keys(thumbnailUrls).length;
@@ -394,7 +409,9 @@ export function SoloStudioClient() {
     captureCancelledRef.current = true;
     bgSkipRef.current = true;
     sessionGenerationRef.current += 1;
+    cameraStartGenRef.current += 1;
     abortHdRemovalWorker();
+    disposeSelfieSegmenter();
     setBgModalOpen(false);
     setLastCapturedPoseIndex(null);
     if (rafRef.current !== null) {
@@ -416,6 +433,7 @@ export function SoloStudioClient() {
 
   // 1. Inisialisasi studio dari query params (?grid=2x2&frame=classic-pink)
   useEffect(() => {
+    isMountedRef.current = true;
     setMode("solo");
     setRoom(null, "host");
     setStep(2);
@@ -436,6 +454,7 @@ export function SoloStudioClient() {
     }
 
     return () => {
+      isMountedRef.current = false;
       cleanupAllStudioResources();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -444,6 +463,8 @@ export function SoloStudioClient() {
   // 2. Mulai kamera perangkat (atau buka IZIN_KAMERA.EXE bila ditolak/tidak ada webcam)
   const startCamera = useCallback(
     async (deviceId?: string) => {
+      cameraStartGenRef.current += 1;
+      const myCameraGen = cameraStartGenRef.current;
       stopCameraStream();
       setIsDemoCamera(false);
       setCameraError(null);
@@ -481,11 +502,23 @@ export function SoloStudioClient() {
           audio: false,
         });
 
+        // Cegah kebocoran MediaStream jika komponen sudah unmount atau ada startCamera baru
+        if (!isMountedRef.current || myCameraGen !== cameraStartGenRef.current) {
+          for (const track of stream.getTracks()) {
+            track.stop();
+          }
+          return;
+        }
+
         streamRef.current = stream;
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
+        }
+
+        if (!isMountedRef.current || myCameraGen !== cameraStartGenRef.current) {
+          return;
         }
 
         setCameraReady(true);
@@ -494,12 +527,18 @@ export function SoloStudioClient() {
         // Deteksi daftar kamera untuk tombol Ganti Kamera (depan/belakang)
         try {
           const allDevices = await navigator.mediaDevices.enumerateDevices();
+          if (!isMountedRef.current || myCameraGen !== cameraStartGenRef.current) {
+            return;
+          }
           const videoInputs = allDevices.filter((d) => d.kind === "videoinput");
           setCameraDevices(videoInputs);
         } catch {
           // Abaikan jika browser membatasi enumerateDevices
         }
       } catch (error) {
+        if (!isMountedRef.current || myCameraGen !== cameraStartGenRef.current) {
+          return;
+        }
         const message =
           error instanceof DOMException && error.name === "NotAllowedError"
             ? "Izin kamera ditolak oleh browser. Aktifkan izin kamera agar bisa mulai sesi foto."
@@ -561,10 +600,18 @@ export function SoloStudioClient() {
     };
   }, [startCamera]);
 
-  // 3. Session Limit Timer 05:00 (300 detik)
+  // 3. Session Limit Timer 05:00 (300 detik) — jeda saat sedang render/upload agar tidak memutus simpan hasil
   useEffect(() => {
     if (activeStep !== 2 && activeStep !== 3) return;
-    if (renderModalOpen && renderStage === "local_ready") return;
+    if (
+      renderModalOpen &&
+      (renderStage === "compositing" ||
+        renderStage === "encoding_gif" ||
+        renderStage === "uploading" ||
+        renderStage === "local_ready")
+    ) {
+      return;
+    }
 
     const intervalId = window.setInterval(() => {
       const currentSec = useBoothStore.getState().sessionRemainingSec;
@@ -695,28 +742,31 @@ export function SoloStudioClient() {
       const t = transformsRef.current;
       let hasTransparency = false;
 
-      if (isDemoCamera) {
-        const ctx = tempCanvas.getContext("2d");
-        if (ctx) {
-          drawDemoCharacterCutout(ctx, width, height, performance.now(), {
-            mirror: t.mirror,
-            scale: t.scale,
-            bgRemovalEnabled: t.bgRemovalEnabled,
-            poseVariant,
-          });
+      try {
+        if (isDemoCamera) {
+          const ctx = tempCanvas.getContext("2d");
+          if (ctx) {
+            drawDemoCharacterCutout(ctx, width, height, performance.now(), {
+              mirror: t.mirror,
+              scale: t.scale,
+              bgRemovalEnabled: t.bgRemovalEnabled,
+              poseVariant,
+            });
+          }
+          hasTransparency = t.bgRemovalEnabled;
+        } else if (videoRef.current) {
+          const ctx = tempCanvas.getContext("2d");
+          if (ctx) {
+            drawTransformedSource(ctx, videoRef.current, width, height, t);
+          }
+          hasTransparency = false;
         }
-        hasTransparency = t.bgRemovalEnabled;
-      } else if (videoRef.current) {
-        const ctx = tempCanvas.getContext("2d");
-        if (ctx) {
-          drawTransformedSource(ctx, videoRef.current, width, height, t);
-        }
-        hasTransparency = false;
-      }
 
-      const bitmap = await createImageBitmap(tempCanvas);
-      releaseCanvas(tempCanvas);
-      return { bitmap, hasTransparency };
+        const bitmap = await createImageBitmap(tempCanvas);
+        return { bitmap, hasTransparency };
+      } finally {
+        releaseCanvas(tempCanvas);
+      }
     },
     [isDemoCamera],
   );
@@ -745,10 +795,10 @@ export function SoloStudioClient() {
     [],
   );
 
-  // 5a. Transisi Langkah 2 -> Langkah 3 dengan Cut-Scene Scanner Web Worker (isnet_fp16)
+  // 5a. Transisi Langkah 2 -> Langkah 3 dengan Cut-Scene Scanner Web Worker (isnet_fp16 HD + MediaPipe GIF batch)
   const proceedToBackgroundStep = useCallback(
     async (forceRun = false) => {
-      if (isDemoCamera || (!forceRun && cutoutStore.hasAnyTransparency())) {
+      if (isDemoCamera || (!forceRun && cutoutStore.areAllPosesTransparent(totalPoses))) {
         setStepDirection(1);
         setStep(3);
         return;
@@ -789,9 +839,9 @@ export function SoloStudioClient() {
           setBgActivePoseIdx(poseIdx);
           setBgProgressText(`Memindai Pose ${poseIdx + 1} dari ${totalPoses}...`);
 
-          // Smooth asymptotic progress agar bar & angka selalu hidup selama inferensi ONNX
-          const segStart = (poseIdx / totalPoses) * 100;
-          const segEnd = ((poseIdx + 1) / totalPoses) * 100;
+          // Smooth asymptotic progress (0..82% untuk foto HD, 82..99% untuk batch klip Dual-GIF)
+          const segStart = (poseIdx / totalPoses) * 82;
+          const segEnd = ((poseIdx + 1) / totalPoses) * 82;
           const segSoftCap = segStart + (segEnd - segStart) * 0.9;
           let localPct = Math.max(segStart + 2, segStart);
           setBgProgressPercent(Math.round(localPct));
@@ -865,11 +915,7 @@ export function SoloStudioClient() {
               if (hdThumbUrl) URL.revokeObjectURL(hdThumbUrl);
               break;
             }
-            setThumbnailUrls((prev) => {
-              const oldUrl = prev[poseIdx];
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
-              return { ...prev, [poseIdx]: hdThumbUrl };
-            });
+            setPoseThumbnailUrl(poseIdx, hdThumbUrl || null);
             setBgCleanedIndices((prev) =>
               prev.includes(poseIdx) ? prev : [...prev, poseIdx],
             );
@@ -877,6 +923,27 @@ export function SoloStudioClient() {
           }
 
           setBgProgressPercent(Math.round(segEnd));
+        }
+
+        // Opsi 1A-Batch: Bebaskan worker ONNX HD dulu, lalu potong latar frame klip Dual-GIF via MediaPipe
+        abortHdRemovalWorker();
+        if (!bgSkipRef.current && generation === sessionGenerationRef.current) {
+          setBgProgressText("Memotong latar animasi Dual-GIF (MediaPipe)...");
+          await processClipCutoutsBatch({
+            poseCount: totalPoses,
+            store: cutoutStore,
+            isCancelled: () =>
+              bgSkipRef.current ||
+              generation !== sessionGenerationRef.current ||
+              !isMountedRef.current,
+            onProgress: (done, total) => {
+              const pct = 82 + Math.round((done / Math.max(1, total)) * 17);
+              setBgProgressPercent(Math.min(99, pct));
+              setBgProgressText(
+                `Memotong latar Dual-GIF (${done}/${total} frame)...`,
+              );
+            },
+          });
         }
 
         if (!bgSkipRef.current && generation === sessionGenerationRef.current) {
@@ -890,8 +957,9 @@ export function SoloStudioClient() {
         if (progressTimerId !== null) {
           window.clearInterval(progressTimerId);
         }
-        // Bebaskan memori Web Worker ONNX (~200-400 MB) segera setelah selesai agar Langkah 3 enteng
+        // Bebaskan memori Web Worker ONNX & MediaPipe segera setelah selesai agar Langkah 3 enteng
         abortHdRemovalWorker();
+        disposeSelfieSegmenter();
         if (generation === sessionGenerationRef.current && !bgSkipRef.current) {
           setBgModalOpen(false);
           setCaptureStatus("review");
@@ -909,15 +977,17 @@ export function SoloStudioClient() {
       gridRows,
       isDemoCamera,
       setCaptureStatus,
+      setPoseThumbnailUrl,
       setStep,
       totalPoses,
     ],
   );
 
-  // Skip instan (< 10ms): langsung hentikan Web Worker & pindah ke Langkah 3
+  // Skip instan (< 10ms): langsung hentikan Web Worker & MediaPipe lalu pindah ke Langkah 3
   function handleSkipBgRemoval() {
     bgSkipRef.current = true;
     abortHdRemovalWorker();
+    disposeSelfieSegmenter();
     setBgModalOpen(false);
     setCaptureStatus("review");
     setStepDirection(1);
@@ -944,53 +1014,56 @@ export function SoloStudioClient() {
       let clipTimerId: number | null = null;
       let samplingClosed = false;
 
-      // Countdown 5 -> 1 (1000ms per detik)
-      for (let sec = COUNTDOWN_SECONDS; sec >= 1; sec -= 1) {
-        if (captureCancelledRef.current) break;
-        setCountdownValue(sec);
-
-        // Mulai rekam klip 10fps ketika memasuki recordWindowMs sebelum t = 0
-        const remainingMs = sec * 1000;
+      const captureOneClipFrame = () => {
         if (
-          clipTimerId === null &&
-          remainingMs <= gifConfig.recordWindowMs + 100
+          samplingClosed ||
+          captureCancelledRef.current ||
+          clipFrames.length >= gifConfig.framesPerPose
         ) {
-          setIsRecordingClip(true);
-          clipTimerId = window.setInterval(() => {
+          return;
+        }
+        void captureCutoutBitmap(
+          CLIP_FRAME_WIDTH,
+          CLIP_FRAME_HEIGHT,
+          poseIdx,
+        )
+          .then(({ bitmap, hasTransparency }) => {
             if (
               samplingClosed ||
               captureCancelledRef.current ||
               clipFrames.length >= gifConfig.framesPerPose
             ) {
+              bitmap.close();
               return;
             }
-            void captureCutoutBitmap(
-              CLIP_FRAME_WIDTH,
-              CLIP_FRAME_HEIGHT,
-              poseIdx,
-            )
-              .then(({ bitmap, hasTransparency }) => {
-                // Pastikan frame in-flight yang tiba terlambat langsung dibebaskan dari memori
-                if (
-                  samplingClosed ||
-                  captureCancelledRef.current ||
-                  clipFrames.length >= gifConfig.framesPerPose
-                ) {
-                  bitmap.close();
-                  return;
-                }
-                clipFrames.push(bitmap);
-                if (hasTransparency) clipTransparency = true;
-              })
-              .catch(() => {});
-          }, GIF_FRAME_DELAY_MS);
-        }
+            clipFrames.push(bitmap);
+            if (hasTransparency) clipTransparency = true;
+          })
+          .catch(() => {});
+      };
 
+      // Jadwalkan awal rekaman klip tepat pada (countdownMs - recordWindowMs) agar 2x3 (800ms) & semua grid akurat!
+      const clipStartDelayMs = Math.max(
+        0,
+        COUNTDOWN_SECONDS * 1000 - gifConfig.recordWindowMs,
+      );
+      const clipStartTimeoutId = window.setTimeout(() => {
+        if (samplingClosed || captureCancelledRef.current) return;
+        setIsRecordingClip(true);
+        captureOneClipFrame();
+        clipTimerId = window.setInterval(captureOneClipFrame, GIF_FRAME_DELAY_MS);
+      }, clipStartDelayMs);
+
+      // Countdown 5 -> 1 (1000ms per detik)
+      for (let sec = COUNTDOWN_SECONDS; sec >= 1; sec -= 1) {
+        if (captureCancelledRef.current) break;
+        setCountdownValue(sec);
         await waitMs(1000);
       }
 
       // Tutup gerbang sampling sebelum jepret statis agar nol orphan ImageBitmap
       samplingClosed = true;
+      window.clearTimeout(clipStartTimeoutId);
       if (clipTimerId !== null) {
         window.clearInterval(clipTimerId);
         clipTimerId = null;
@@ -1031,6 +1104,12 @@ export function SoloStudioClient() {
           CLIP_FRAME_HEIGHT,
           poseIdx,
         );
+        if (captureCancelledRef.current) {
+          fallbackClip.bitmap.close();
+          staticResult.bitmap.close();
+          setCaptureStatus("idle");
+          return;
+        }
         clipFrames.push(fallbackClip.bitmap);
       }
 
@@ -1053,11 +1132,7 @@ export function SoloStudioClient() {
         return;
       }
 
-      setThumbnailUrls((prev) => {
-        const oldUrl = prev[poseIdx];
-        if (oldUrl) URL.revokeObjectURL(oldUrl);
-        return { ...prev, [poseIdx]: thumbUrl };
-      });
+      setPoseThumbnailUrl(poseIdx, thumbUrl || null);
       setLastCapturedPoseIndex(poseIdx);
       setPosesRevision((rev) => rev + 1);
 
@@ -1079,6 +1154,7 @@ export function SoloStudioClient() {
       isDemoCamera,
       setCaptureStatus,
       setCurrentPoseIndex,
+      setPoseThumbnailUrl,
       totalPoses,
     ],
   );
@@ -1114,14 +1190,7 @@ export function SoloStudioClient() {
     const targetIdx = lastCapturedPoseIndex;
     cutoutStore.clearPose(targetIdx); // .close() staticCutout & seluruh clipCutouts GIF lama!
     pendingArtifactsRef.current = null;
-    setThumbnailUrls((prev) => {
-      const next = { ...prev };
-      if (next[targetIdx]) {
-        URL.revokeObjectURL(next[targetIdx]);
-        delete next[targetIdx];
-      }
-      return next;
-    });
+    setPoseThumbnailUrl(targetIdx, null);
     setLastCapturedPoseIndex(null);
     setPosesRevision((rev) => rev + 1);
     void captureSinglePose(targetIdx);
@@ -1263,6 +1332,7 @@ export function SoloStudioClient() {
           },
         );
 
+        if (!isMountedRef.current) return;
         setRenderPercent(100);
         setProcessingProgress(100);
         setCaptureStatus("completed");
@@ -1276,8 +1346,7 @@ export function SoloStudioClient() {
 
         router.push(`/s/${completed.sessionId}`);
       } catch (error) {
-        // Jika endpoint backend belum aktif di branch frontend standalone (404),
-        // tampilkan pratinjau & tombol unduh lokal untuk ke-3 file asli hasil render!
+        // Jika endpoint backend tidak ditemukan (404), tampilkan fallback unduh lokal
         if (error instanceof ApiClientError && error.status === 404) {
           revokeLocalExport();
           const exportBundle: LocalExportResult = {
@@ -1290,8 +1359,9 @@ export function SoloStudioClient() {
             highlightBytes: artifacts.highlightBlob.size,
             liveStripBytes: artifacts.liveStripBlob.size,
             reasonMessage:
-              "Endpoint API backend (/api/sessions/init) belum digabungkan di branch frontend lokal ini. Kamu tetap bisa melihat & mengunduh ketiga file asli (Strip PNG + Dual-GIF) langsung di bawah!",
+              "Server penyimpanan sedang tidak tersedia. Kamu tetap bisa melihat & mengunduh ketiga file asli (Strip PNG + Dual-GIF) langsung di bawah!",
           };
+          localExportRef.current = exportBundle;
           setLocalExport(exportBundle);
           setRenderStage("local_ready");
           setRenderPercent(100);
@@ -1344,6 +1414,7 @@ export function SoloStudioClient() {
     setProcessingProgress(12);
     setRenderError(null);
 
+    let didComplete = false;
     try {
       const stripBlob = await composeFinalStripPngBlob({
         gridCols,
@@ -1356,9 +1427,16 @@ export function SoloStudioClient() {
 
       setRenderPercent(26);
       setProcessingProgress(26);
-      setRenderStageLabel("Menyiapkan frame Highlight & Live-Strip GIF...");
+      setRenderStage("encoding_gif");
+      setRenderStageLabel("Merender & meng-encode Highlight GIF...");
 
-      const dualFrames = await composeDualGifFrames({
+      if (!gifWorkerRef.current) {
+        gifWorkerRef.current = new GifWorkerClient();
+      }
+      const worker = gifWorkerRef.current;
+
+      // Render & encode berurutan (Highlight -> Live-Strip) agar puncak RAM mobile turun ~70%
+      const highlightPayload = composeHighlightGifFrames({
         gridCols,
         gridRows,
         frameStyle,
@@ -1367,30 +1445,29 @@ export function SoloStudioClient() {
         poses,
       });
 
-      setRenderStage("encoding_gif");
-      setRenderStageLabel("Meng-encode Highlight GIF di Web Worker...");
-      setRenderPercent(34);
-      setProcessingProgress(34);
-
-      if (!gifWorkerRef.current) {
-        gifWorkerRef.current = new GifWorkerClient();
-      }
-      const worker = gifWorkerRef.current;
-
       const highlightResult = await worker.encodeGif(
         "highlight",
-        dualFrames.highlight,
+        highlightPayload,
         (pct) => {
-          const mapped = 34 + Math.round(pct * 0.22); // 34% -> 56%
+          const mapped = 30 + Math.round(pct * 0.24); // 30% -> 54%
           setRenderPercent(mapped);
           setProcessingProgress(mapped);
         },
       );
 
-      setRenderStageLabel("Meng-encode Live-Strip GIF di Web Worker...");
+      setRenderStageLabel("Merender & meng-encode Live-Strip GIF...");
+      const liveStripPayload = await composeLiveStripGifFrames({
+        gridCols,
+        gridRows,
+        frameStyle,
+        backgroundId: bgValue,
+        filter,
+        poses,
+      });
+
       const liveStripResult = await worker.encodeGif(
         "live-strip",
-        dualFrames.liveStrip,
+        liveStripPayload,
         (pct) => {
           const mapped = 56 + Math.round(pct * 0.22); // 56% -> 78%
           setRenderPercent(mapped);
@@ -1414,6 +1491,7 @@ export function SoloStudioClient() {
       pendingArtifactsRef.current = artifacts;
 
       await uploadArtifactsToCloud(artifacts);
+      didComplete = useBoothStore.getState().captureStatus === "completed";
     } catch (error) {
       setRenderError(
         error instanceof Error
@@ -1426,7 +1504,9 @@ export function SoloStudioClient() {
         gifWorkerRef.current.terminate();
         gifWorkerRef.current = null;
       }
-      setCaptureStatus("review");
+      if (!didComplete) {
+        setCaptureStatus("review");
+      }
     }
   }
 
@@ -1449,8 +1529,8 @@ export function SoloStudioClient() {
 
   const hasTransparency = useMemo(() => {
     void posesRevision;
-    return cutoutStore.hasAnyTransparency();
-  }, [posesRevision]);
+    return cutoutStore.areAllPosesTransparent(totalPoses);
+  }, [posesRevision, totalPoses]);
 
   const handleRetryBgRemoval = useCallback(() => {
     void proceedToBackgroundStep(true);

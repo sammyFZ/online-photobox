@@ -136,17 +136,20 @@ async function decodeAndResizeBitmap(
   try {
     const ctx = resizedCanvas.getContext("2d");
     if (!ctx) {
-      rawBitmap.close();
       return null;
     }
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(rawBitmap, 0, 0, targetWidth, targetHeight);
-    rawBitmap.close();
 
     return await createImageBitmap(resizedCanvas);
   } finally {
+    try {
+      rawBitmap.close();
+    } catch {
+      // Abaikan bila bitmap sudah ditutup
+    }
     resizedCanvas.width = 0;
     resizedCanvas.height = 0;
   }

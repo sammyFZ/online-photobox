@@ -80,6 +80,22 @@ export class CutoutMemoryStore {
   }
 
   /**
+   * Mengembalikan true hanya jika seluruh pose (0..expectedCount-1) sudah memiliki transparansi.
+   */
+  areAllPosesTransparent(expectedCount: number): boolean {
+    if (expectedCount <= 0 || this.poses.size < expectedCount) {
+      return false;
+    }
+    for (let i = 0; i < expectedCount; i += 1) {
+      const pose = this.poses.get(i);
+      if (!pose || !pose.hasTransparency) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
    * Memperbarui HANYA `staticCutout` pada pose tertentu (misalnya hasil polesan AI HD)
    * tanpa menyentuh atau menutup `clipCutouts`.
    *
@@ -102,6 +118,32 @@ export class CutoutMemoryStore {
       existing.staticCutout = nextStaticCutout;
     }
     existing.hasTransparency = existing.hasTransparency || hasTransparency;
+    return true;
+  }
+
+  /**
+   * Memperbarui deretan `clipCutouts` pada pose tertentu (hasil MediaPipe batch untuk Dual-GIF)
+   * sambil menutup seluruh `ImageBitmap` klip lama agar RAM GPU tidak bocor.
+   */
+  updateClipCutouts(
+    poseIndex: number,
+    nextClipCutouts: ImageBitmap[],
+  ): boolean {
+    const existing = this.poses.get(poseIndex);
+    if (!existing) {
+      for (const frame of nextClipCutouts) {
+        safeCloseBitmap(frame);
+      }
+      return false;
+    }
+
+    const nextSet = new Set(nextClipCutouts);
+    for (const oldFrame of existing.clipCutouts) {
+      if (!nextSet.has(oldFrame)) {
+        safeCloseBitmap(oldFrame);
+      }
+    }
+    existing.clipCutouts = nextClipCutouts;
     return true;
   }
 

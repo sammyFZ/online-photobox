@@ -50,6 +50,10 @@ export class DuoLiveKitClient {
   }
 
   attachLocalVideoElement(el: HTMLVideoElement | null): void {
+    if (this.localVideoEl && this.localVideoEl !== el && this.localVideoTrack) {
+      this.localVideoTrack.detach(this.localVideoEl);
+      this.localVideoEl.srcObject = null;
+    }
     this.localVideoEl = el;
     if (el && this.localVideoTrack) {
       el.playsInline = true;
@@ -61,6 +65,10 @@ export class DuoLiveKitClient {
   }
 
   attachRemoteVideoElement(el: HTMLVideoElement | null): void {
+    if (this.remoteVideoEl && this.remoteVideoEl !== el && this.remoteVideoTrack) {
+      this.remoteVideoTrack.detach(this.remoteVideoEl);
+      this.remoteVideoEl.srcObject = null;
+    }
     this.remoteVideoEl = el;
     if (el && this.remoteVideoTrack) {
       el.playsInline = true;
@@ -142,57 +150,62 @@ export class DuoLiveKitClient {
       }
     });
 
-    await room.connect(params.livekitUrl, params.token);
+    try {
+      await room.connect(params.livekitUrl, params.token);
 
-    // Periksa apakah peserta lain sudah ada di room saat kita baru bergabung
-    if (room.remoteParticipants.size > 0) {
-      this.callbacks.onPeerPresenceChange?.(true);
-      for (const participant of room.remoteParticipants.values()) {
-        for (const pub of participant.videoTrackPublications.values()) {
-          if (pub.track && pub.track.kind === Track.Kind.Video) {
-            this.remoteVideoTrack = pub.track;
-            if (this.remoteVideoEl) {
-              this.remoteVideoEl.playsInline = true;
-              this.remoteVideoEl.muted = true;
-              this.remoteVideoEl.autoplay = true;
-              pub.track.attach(this.remoteVideoEl);
-              void this.remoteVideoEl.play().catch(() => {});
+      // Periksa apakah peserta lain sudah ada di room saat kita baru bergabung
+      if (room.remoteParticipants.size > 0) {
+        this.callbacks.onPeerPresenceChange?.(true);
+        for (const participant of room.remoteParticipants.values()) {
+          for (const pub of participant.videoTrackPublications.values()) {
+            if (pub.track && pub.track.kind === Track.Kind.Video) {
+              this.remoteVideoTrack = pub.track;
+              if (this.remoteVideoEl) {
+                this.remoteVideoEl.playsInline = true;
+                this.remoteVideoEl.muted = true;
+                this.remoteVideoEl.autoplay = true;
+                pub.track.attach(this.remoteVideoEl);
+                void this.remoteVideoEl.play().catch(() => {});
+              }
+              this.callbacks.onRemoteVideoAttached?.(pub.track, participant);
             }
-            this.callbacks.onRemoteVideoAttached?.(pub.track, participant);
           }
         }
       }
+
+      // Publish kamera lokal (video only, tanpa mikrofon)
+      const videoTrack = await createLocalVideoTrack({
+        deviceId: params.deviceId,
+        facingMode: params.deviceId ? undefined : "user",
+        resolution: { width: 1280, height: 960, frameRate: 30 },
+      });
+
+      this.localVideoTrack = videoTrack;
+      await room.localParticipant.publishTrack(videoTrack, {
+        simulcast: false,
+        videoEncoding: {
+          maxBitrate: 1_500_000,
+          maxFramerate: 30,
+        },
+      });
+
+      if (this.localVideoEl) {
+        this.localVideoEl.playsInline = true;
+        this.localVideoEl.muted = true;
+        this.localVideoEl.autoplay = true;
+        videoTrack.attach(this.localVideoEl);
+        void this.localVideoEl.play().catch(() => {});
+      }
+
+      if (videoTrack.mediaStream) {
+        this.callbacks.onLocalStreamReady?.(videoTrack.mediaStream);
+      }
+
+      this.callbacks.onConnectionStateChange?.("connected");
+    } catch (connectErr) {
+      await this.disconnect();
+      throw connectErr;
     }
-
-    // Publish kamera lokal (video only, tanpa mikrofon)
-    const videoTrack = await createLocalVideoTrack({
-      deviceId: params.deviceId,
-      facingMode: params.deviceId ? undefined : "user",
-      resolution: { width: 1280, height: 960, frameRate: 30 },
-    });
-
-    this.localVideoTrack = videoTrack;
-    await room.localParticipant.publishTrack(videoTrack, {
-      simulcast: false,
-      videoEncoding: {
-        maxBitrate: 1_500_000,
-        maxFramerate: 30,
-      },
-    });
-
-    if (this.localVideoEl) {
-      this.localVideoEl.playsInline = true;
-      this.localVideoEl.muted = true;
-      this.localVideoEl.autoplay = true;
-      videoTrack.attach(this.localVideoEl);
-      void this.localVideoEl.play().catch(() => {});
-    }
-
-    if (videoTrack.mediaStream) {
-      this.callbacks.onLocalStreamReady?.(videoTrack.mediaStream);
-    }
-
-    this.callbacks.onConnectionStateChange?.("connected");
   }
 
   async switchCamera(deviceId: string): Promise<void> {
@@ -239,6 +252,7 @@ export class DuoLiveKitClient {
       const target = this.room;
       this.room = null;
       try {
+        target.removeAllListeners();
         await target.disconnect(true);
       } catch {
         // Abaikan error disconnect saat unmount

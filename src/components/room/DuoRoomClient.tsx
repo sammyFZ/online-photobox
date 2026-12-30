@@ -38,8 +38,9 @@ import {
 } from "@/lib/canvas/backgrounds";
 import {
   BOOTH_FILTERS,
-  composeDualGifFrames,
   composeFinalStripPngBlob,
+  composeHighlightGifFrames,
+  composeLiveStripGifFrames,
 } from "@/lib/canvas/compositor";
 import {
   cutoutStore,
@@ -67,6 +68,8 @@ import {
   abortHdRemovalWorker,
   removeBackgroundHdFromBitmap,
 } from "@/lib/mediapipe/hd-remover";
+import { processClipCutoutsBatch } from "@/lib/mediapipe/clip-batch";
+import { disposeSelfieSegmenter } from "@/lib/mediapipe/segmenter";
 import { EASE_OUT, SPRING_SNAPPY } from "@/lib/motion/presets";
 import {
   createDuoRoomChannel,
@@ -315,6 +318,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   const pendingArtifactsRef = useRef<PendingRenderedArtifacts | null>(null);
   const roleRef = useRef<BoothRole>(role);
   const roomIdRef = useRef<string | null>(roomId);
+  const isMountedRef = useRef(true);
+  const joinGenRef = useRef(0);
+  const cameraConnectGenRef = useRef(0);
+  const guestCountdownGenRef = useRef(0);
+  const remoteVideoReadyRef = useRef(false);
 
   useEffect(() => {
     transformsRef.current = transforms;
@@ -325,20 +333,35 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   }, [peerTransform]);
 
   useEffect(() => {
-    thumbnailUrlsRef.current = thumbnailUrls;
-  }, [thumbnailUrls]);
-
-  useEffect(() => {
-    localExportRef.current = localExport;
-  }, [localExport]);
-
-  useEffect(() => {
     roleRef.current = role;
   }, [role]);
 
   useEffect(() => {
     roomIdRef.current = roomId;
   }, [roomId]);
+
+  useEffect(() => {
+    remoteVideoReadyRef.current = remoteVideoReady;
+  }, [remoteVideoReady]);
+
+  const setPoseThumbnailUrl = useCallback(
+    (poseIdx: number, nextUrl: string | null) => {
+      const prevMap = thumbnailUrlsRef.current;
+      const oldUrl = prevMap[poseIdx];
+      if (oldUrl && oldUrl !== nextUrl) {
+        URL.revokeObjectURL(oldUrl);
+      }
+      const nextMap = { ...prevMap };
+      if (nextUrl) {
+        nextMap[poseIdx] = nextUrl;
+      } else {
+        delete nextMap[poseIdx];
+      }
+      thumbnailUrlsRef.current = nextMap;
+      setThumbnailUrls(nextMap);
+    },
+    [],
+  );
 
   const isHost = role === "host";
   const totalPoses = gridCols * gridRows;
@@ -400,7 +423,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     captureCancelledRef.current = true;
     bgSkipRef.current = true;
     sessionGenerationRef.current += 1;
+    joinGenRef.current += 1;
+    cameraConnectGenRef.current += 1;
+    guestCountdownGenRef.current += 1;
     abortHdRemovalWorker();
+    disposeSelfieSegmenter();
     setBgModalOpen(false);
     setLastCapturedPoseIndex(null);
 
@@ -471,25 +498,48 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   // Countdown visual tersinkronisasi untuk Tamu saat menerima COUNTDOWN_START dari Host
   const runGuestCountdownVisual = useCallback(
     async (payload: RealtimeEventMap["COUNTDOWN_START"]) => {
+      guestCountdownGenRef.current += 1;
+      const myCountdownGen = guestCountdownGenRef.current;
       captureCancelledRef.current = false;
       setCaptureStatus("countdown");
       setCurrentPoseIndex(payload.poseIndex);
 
-      const elapsedSec = Math.max(
+      // Batasi kompensasi selisih jam perangkat maks 1.5 dtk agar clock skew antar HP tidak mengacaukan angka
+      const clampedElapsedMs = Math.max(
         0,
-        Math.floor((Date.now() - payload.startAtServerTs) / 1000),
+        Math.min(1500, Date.now() - payload.startAtServerTs),
       );
+      const elapsedSec = Math.floor(clampedElapsedMs / 1000);
       const startSec = Math.max(1, payload.countdownSec - elapsedSec);
       const gifConfig = getGifSamplingConfig(payload.totalPoses);
 
-      for (let sec = startSec; sec >= 1; sec -= 1) {
-        if (captureCancelledRef.current) break;
-        setCountdownValue(sec);
-        if (sec * 1000 <= gifConfig.recordWindowMs + 100) {
-          setIsRecordingClip(true);
+      const clipStartDelayMs = Math.max(
+        0,
+        startSec * 1000 - gifConfig.recordWindowMs,
+      );
+      const clipHudTimeoutId = window.setTimeout(() => {
+        if (
+          captureCancelledRef.current ||
+          myCountdownGen !== guestCountdownGenRef.current
+        ) {
+          return;
         }
+        setIsRecordingClip(true);
+      }, clipStartDelayMs);
+
+      for (let sec = startSec; sec >= 1; sec -= 1) {
+        if (
+          captureCancelledRef.current ||
+          myCountdownGen !== guestCountdownGenRef.current
+        ) {
+          break;
+        }
+        setCountdownValue(sec);
         await waitMs(1000);
       }
+
+      window.clearTimeout(clipHudTimeoutId);
+      if (myCountdownGen !== guestCountdownGenRef.current) return;
 
       setIsRecordingClip(false);
       setCountdownValue(null);
@@ -499,7 +549,9 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         setShutterFlash(true);
         window.setTimeout(() => setShutterFlash(false), 240);
         await waitMs(280);
-        setCaptureStatus("idle");
+        if (myCountdownGen === guestCountdownGenRef.current) {
+          setCaptureStatus("idle");
+        }
       }
     },
     [setCaptureStatus, setCurrentPoseIndex],
@@ -555,6 +607,14 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         case "STEP_CHANGED": {
           const data = payload as RealtimeEventMap["STEP_CHANGED"];
           if (roleRef.current === "guest") {
+            setRenderModalOpen(false);
+            setRenderStage("idle");
+            setRenderError(null);
+            if (data.step === 2) {
+              setGuestCapturedCount(0);
+              setCurrentPoseIndex(0);
+              setCaptureStatus("idle");
+            }
             setStepDirection(data.step === 3 ? 1 : -1);
             setStep(data.step);
           }
@@ -639,6 +699,8 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
 
   // 1. Join Room API (`POST /api/rooms/[code]/join`) + Subscribe Supabase Realtime
   const joinAndInitializeRoom = useCallback(async () => {
+    joinGenRef.current += 1;
+    const myJoinGen = joinGenRef.current;
     setJoiningRoom(true);
     setRoomErrorKind(null);
     setRoomErrorMessage(null);
@@ -653,6 +715,10 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         },
       );
 
+      if (!isMountedRef.current || myJoinGen !== joinGenRef.current) {
+        return;
+      }
+
       setRoomId(joined.roomId);
       setMode("duo");
       setRoom(joined.code, joined.role);
@@ -663,11 +729,13 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       updateTransforms({ swapPositions: joined.config.swapPositions });
       setStep(joined.status === "selecting_background" ? 3 : 2);
       setCaptureStatus("idle");
-      setCurrentPoseIndex(0);
+      if (cutoutStore.getPoseCount() === 0) {
+        setCurrentPoseIndex(0);
+      }
       setProcessingProgress(0);
 
       const remainingFromExpiry = Math.max(
-        30,
+        0,
         Math.min(
           joined.config.sessionLimitSec ?? DEFAULT_SESSION_LIMIT_SEC,
           Math.floor((new Date(joined.expiresAt).getTime() - Date.now()) / 1000),
@@ -678,6 +746,9 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       // Subscribe Supabase Realtime Broadcast + Presence
       if (channelRef.current) {
         await channelRef.current.unsubscribe();
+      }
+      if (!isMountedRef.current || myJoinGen !== joinGenRef.current) {
+        return;
       }
       const nextChannel = createDuoRoomChannel({
         roomId: joined.roomId,
@@ -695,6 +766,9 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       nextChannel.subscribe();
       channelRef.current = nextChannel;
     } catch (err) {
+      if (!isMountedRef.current || myJoinGen !== joinGenRef.current) {
+        return;
+      }
       if (err instanceof ApiClientError) {
         setRoomErrorKind(classifyRoomError(err.status, err.code));
         setRoomErrorMessage(err.message);
@@ -705,7 +779,9 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         );
       }
     } finally {
-      setJoiningRoom(false);
+      if (isMountedRef.current && myJoinGen === joinGenRef.current) {
+        setJoiningRoom(false);
+      }
     }
   }, [
     handleRealtimeEvent,
@@ -725,9 +801,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   ]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     cutoutStore.clearAll();
     void joinAndInitializeRoom();
     return () => {
+      isMountedRef.current = false;
       cleanupAllRoomResources();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -736,6 +814,8 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   // 2. Koneksi Kamera Lokal + LiveKit WebRTC (dengan fallback lokal jika LiveKit server belum diset)
   const connectCameraAndLiveKit = useCallback(
     async (deviceId?: string) => {
+      cameraConnectGenRef.current += 1;
+      const myCameraGen = cameraConnectGenRef.current;
       stopLocalMediaStream();
       setIsDemoCamera(false);
       setCameraError(null);
@@ -769,6 +849,10 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             },
           );
 
+          if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+            return;
+          }
+
           if (!livekitRef.current) {
             livekitRef.current = new DuoLiveKitClient({
               onConnectionStateChange: setLivekitState,
@@ -776,8 +860,14 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                 localStreamRef.current = stream;
                 setCameraReady(true);
               },
-              onRemoteVideoAttached: () => setRemoteVideoReady(true),
-              onRemoteVideoDetached: () => setRemoteVideoReady(false),
+              onRemoteVideoAttached: () => {
+                remoteVideoReadyRef.current = true;
+                setRemoteVideoReady(true);
+              },
+              onRemoteVideoDetached: () => {
+                remoteVideoReadyRef.current = false;
+                setRemoteVideoReady(false);
+              },
               onPeerPresenceChange: setLivekitPeerConnected,
             });
           }
@@ -791,17 +881,33 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             deviceId,
           });
 
+          if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+            await livekitRef.current?.disconnect();
+            livekitRef.current = null;
+            return;
+          }
+
           setCameraReady(true);
           setCameraModalOpen(false);
 
           try {
             const devices = await navigator.mediaDevices.enumerateDevices();
-            setCameraDevices(devices.filter((d) => d.kind === "videoinput"));
+            if (isMountedRef.current && myCameraGen === cameraConnectGenRef.current) {
+              setCameraDevices(devices.filter((d) => d.kind === "videoinput"));
+            }
           } catch {
             // Abaikan
           }
           return;
         } catch (err) {
+          // Bersihkan livekitRef agar fallback kamera lokal tidak tertutup cabang livekit kosong
+          if (livekitRef.current) {
+            await livekitRef.current.disconnect().catch(() => {});
+            livekitRef.current = null;
+          }
+          if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+            return;
+          }
           // Jika ditolak oleh user di browser (NotAllowedError), langsung tampilkan instruksi izin
           if (err instanceof DOMException && err.name === "NotAllowedError") {
             setCameraError(
@@ -834,6 +940,14 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           video: videoConstraints,
           audio: false,
         });
+
+        if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+          for (const track of stream.getTracks()) {
+            track.stop();
+          }
+          return;
+        }
+
         localStreamRef.current = stream;
 
         if (localVideoRef.current) {
@@ -841,16 +955,25 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           await localVideoRef.current.play().catch(() => {});
         }
 
+        if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+          return;
+        }
+
         setCameraReady(true);
         setCameraModalOpen(false);
 
         try {
           const devices = await navigator.mediaDevices.enumerateDevices();
-          setCameraDevices(devices.filter((d) => d.kind === "videoinput"));
+          if (isMountedRef.current && myCameraGen === cameraConnectGenRef.current) {
+            setCameraDevices(devices.filter((d) => d.kind === "videoinput"));
+          }
         } catch {
           // Abaikan
         }
       } catch (error) {
+        if (!isMountedRef.current || myCameraGen !== cameraConnectGenRef.current) {
+          return;
+        }
         const message =
           error instanceof DOMException && error.name === "NotAllowedError"
             ? "Izin kamera ditolak oleh browser. Aktifkan izin kamera agar bisa foto bareng teman."
@@ -963,30 +1086,43 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     };
   }, [activeStep, isDemoCamera]);
 
-  // 3. Session Timer 05:00 + Broadcast SESSION_TIMER_SYNC tiap 10 detik dari Host
+  // 3. Session Timer 05:00 + Broadcast SESSION_TIMER_SYNC tiap 10 detik dari Host (jeda saat upload/render)
   useEffect(() => {
     if (joiningRoom || roomErrorKind || !roomId) return;
-    if (renderModalOpen && renderStage === "local_ready") return;
+    if (
+      renderModalOpen &&
+      (renderStage === "compositing" ||
+        renderStage === "encoding_gif" ||
+        renderStage === "uploading" ||
+        renderStage === "local_ready")
+    ) {
+      return;
+    }
 
     const intervalId = window.setInterval(() => {
       const currentSec = useBoothStore.getState().sessionRemainingSec;
       if (currentSec <= 1) {
         setSessionRemainingSec(0);
         window.clearInterval(intervalId);
-        if (roleRef.current === "host") {
-          void channelRef.current?.broadcast("SESSION_ABORTED", {
-            reason: "session_timeout",
+        void (async () => {
+          if (roleRef.current === "host") {
+            await Promise.race([
+              channelRef.current?.broadcast("SESSION_ABORTED", {
+                reason: "session_timeout",
+              }) ?? Promise.resolve(),
+              waitMs(350),
+            ]);
+            void patchRoomServer({ status: "expired" });
+          }
+          cleanupAllRoomResources();
+          toast({
+            variant: "warning",
+            title: "WAKTU SESI 5 MENIT HABIS",
+            description:
+              "Room otomatis ditutup demi menjaga privasi & memori. Buat room baru kapan saja!",
           });
-          void patchRoomServer({ status: "expired" });
-        }
-        cleanupAllRoomResources();
-        toast({
-          variant: "warning",
-          title: "WAKTU SESI 5 MENIT HABIS",
-          description:
-            "Room otomatis ditutup demi menjaga privasi & memori. Buat room baru kapan saja!",
-        });
-        router.push("/create?mode=duo");
+          router.push("/create?mode=duo");
+        })();
         return;
       }
 
@@ -1047,7 +1183,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       const localSource: HTMLVideoElement | HTMLCanvasElement | null = isDemoCamera
         ? demoCanvasRef.current
         : localVideoRef.current;
-      const remoteSource: HTMLVideoElement | null = remoteVideoReady
+      const remoteSource: HTMLVideoElement | null = remoteVideoReadyRef.current
         ? remoteVideoRef.current
         : null;
 
@@ -1072,7 +1208,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         swapPositions: transformsRef.current.swapPositions,
       });
     },
-    [isDemoCamera, isHost, remoteVideoReady],
+    [isDemoCamera, isHost],
   );
 
   // 4. Host Capture 1 Pose per klik + broadcast COUNTDOWN_START & POSE_CAPTURED
@@ -1103,44 +1239,49 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       let clipTimerId: number | null = null;
       let samplingClosed = false;
 
-      for (let sec = COUNTDOWN_SECONDS; sec >= 1; sec -= 1) {
-        if (captureCancelledRef.current) break;
-        setCountdownValue(sec);
-
-        const remainingMs = sec * 1000;
+      const captureOneDuoClipFrame = () => {
         if (
-          clipTimerId === null &&
-          remainingMs <= gifConfig.recordWindowMs + 100
+          samplingClosed ||
+          captureCancelledRef.current ||
+          clipFrames.length >= gifConfig.framesPerPose
         ) {
-          setIsRecordingClip(true);
-          clipTimerId = window.setInterval(() => {
+          return;
+        }
+        void captureCurrentDuoBitmap(CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT)
+          .then((bitmap) => {
             if (
               samplingClosed ||
               captureCancelledRef.current ||
               clipFrames.length >= gifConfig.framesPerPose
             ) {
+              bitmap.close();
               return;
             }
-            void captureCurrentDuoBitmap(CLIP_FRAME_WIDTH, CLIP_FRAME_HEIGHT)
-              .then((bitmap) => {
-                if (
-                  samplingClosed ||
-                  captureCancelledRef.current ||
-                  clipFrames.length >= gifConfig.framesPerPose
-                ) {
-                  bitmap.close();
-                  return;
-                }
-                clipFrames.push(bitmap);
-              })
-              .catch(() => {});
-          }, GIF_FRAME_DELAY_MS);
-        }
+            clipFrames.push(bitmap);
+          })
+          .catch(() => {});
+      };
 
+      // Jadwalkan awal rekaman klip tepat pada (countdownMs - recordWindowMs) agar 2x3 (800ms) & semua grid akurat!
+      const clipStartDelayMs = Math.max(
+        0,
+        COUNTDOWN_SECONDS * 1000 - gifConfig.recordWindowMs,
+      );
+      const clipStartTimeoutId = window.setTimeout(() => {
+        if (samplingClosed || captureCancelledRef.current) return;
+        setIsRecordingClip(true);
+        captureOneDuoClipFrame();
+        clipTimerId = window.setInterval(captureOneDuoClipFrame, GIF_FRAME_DELAY_MS);
+      }, clipStartDelayMs);
+
+      for (let sec = COUNTDOWN_SECONDS; sec >= 1; sec -= 1) {
+        if (captureCancelledRef.current) break;
+        setCountdownValue(sec);
         await waitMs(1000);
       }
 
       samplingClosed = true;
+      window.clearTimeout(clipStartTimeoutId);
       if (clipTimerId !== null) {
         window.clearInterval(clipTimerId);
         clipTimerId = null;
@@ -1177,6 +1318,12 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           CLIP_FRAME_WIDTH,
           CLIP_FRAME_HEIGHT,
         );
+        if (captureCancelledRef.current) {
+          fallback.close();
+          staticBitmap.close();
+          setCaptureStatus("idle");
+          return;
+        }
         clipFrames.push(fallback);
       }
 
@@ -1198,11 +1345,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         return;
       }
 
-      setThumbnailUrls((prev) => {
-        const oldUrl = prev[poseIdx];
-        if (oldUrl) URL.revokeObjectURL(oldUrl);
-        return { ...prev, [poseIdx]: thumbUrl };
-      });
+      setPoseThumbnailUrl(poseIdx, thumbUrl || null);
       setLastCapturedPoseIndex(poseIdx);
       setPosesRevision((rev) => rev + 1);
 
@@ -1230,15 +1373,16 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       patchRoomServer,
       setCaptureStatus,
       setCurrentPoseIndex,
+      setPoseThumbnailUrl,
       totalPoses,
     ],
   );
 
-  // 5. Transisi Langkah 2 -> 3 dengan Cut-Scene Scanner Web Worker (`HAPUS_LATAR_AI.EXE`)
+  // 5. Transisi Langkah 2 -> 3 dengan Cut-Scene Scanner Web Worker (`HAPUS_LATAR_AI.EXE` HD + MediaPipe GIF batch)
   const proceedToBackgroundStep = useCallback(
     async (forceRun = false) => {
       if (!isHost) return;
-      if (isDemoCamera || (!forceRun && cutoutStore.hasAnyTransparency())) {
+      if (isDemoCamera || (!forceRun && cutoutStore.areAllPosesTransparent(totalPoses))) {
         setStepDirection(1);
         setStep(3);
         void channelRef.current?.broadcast("STEP_CHANGED", { step: 3 });
@@ -1277,8 +1421,8 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           setBgActivePoseIdx(poseIdx);
           setBgProgressText(`Memindai Pose ${poseIdx + 1} dari ${totalPoses}...`);
 
-          const segStart = (poseIdx / totalPoses) * 100;
-          const segEnd = ((poseIdx + 1) / totalPoses) * 100;
+          const segStart = (poseIdx / totalPoses) * 82;
+          const segEnd = ((poseIdx + 1) / totalPoses) * 82;
           const segSoftCap = segStart + (segEnd - segStart) * 0.9;
           let localPct = Math.max(segStart + 2, segStart);
           setBgProgressPercent(Math.round(localPct));
@@ -1351,17 +1495,34 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
               if (hdThumbUrl) URL.revokeObjectURL(hdThumbUrl);
               break;
             }
-            setThumbnailUrls((prev) => {
-              const oldUrl = prev[poseIdx];
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
-              return { ...prev, [poseIdx]: hdThumbUrl };
-            });
+            setPoseThumbnailUrl(poseIdx, hdThumbUrl || null);
             setBgCleanedIndices((prev) =>
               prev.includes(poseIdx) ? prev : [...prev, poseIdx],
             );
             setPosesRevision((rev) => rev + 1);
           }
           setBgProgressPercent(Math.round(segEnd));
+        }
+
+        // Opsi 1A-Batch: Bebaskan worker ONNX HD dulu, lalu potong latar frame klip Dual-GIF via MediaPipe
+        abortHdRemovalWorker();
+        if (!bgSkipRef.current && generation === sessionGenerationRef.current) {
+          setBgProgressText("Memotong latar animasi Dual-GIF (MediaPipe)...");
+          await processClipCutoutsBatch({
+            poseCount: totalPoses,
+            store: cutoutStore,
+            isCancelled: () =>
+              bgSkipRef.current ||
+              generation !== sessionGenerationRef.current ||
+              !isMountedRef.current,
+            onProgress: (done, total) => {
+              const pct = 82 + Math.round((done / Math.max(1, total)) * 17);
+              setBgProgressPercent(Math.min(99, pct));
+              setBgProgressText(
+                `Memotong latar Dual-GIF (${done}/${total} frame)...`,
+              );
+            },
+          });
         }
 
         if (!bgSkipRef.current && generation === sessionGenerationRef.current) {
@@ -1375,6 +1536,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           window.clearInterval(progressTimerId);
         }
         abortHdRemovalWorker();
+        disposeSelfieSegmenter();
         if (generation === sessionGenerationRef.current && !bgSkipRef.current) {
           setBgModalOpen(false);
           setCaptureStatus("review");
@@ -1393,6 +1555,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       isHost,
       patchRoomServer,
       setCaptureStatus,
+      setPoseThumbnailUrl,
       setStep,
       totalPoses,
     ],
@@ -1401,6 +1564,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   function handleSkipBgRemoval() {
     bgSkipRef.current = true;
     abortHdRemovalWorker();
+    disposeSelfieSegmenter();
     setBgModalOpen(false);
     setCaptureStatus("review");
     setStepDirection(1);
@@ -1486,14 +1650,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     const targetIdx = lastCapturedPoseIndex;
     cutoutStore.clearPose(targetIdx);
     pendingArtifactsRef.current = null;
-    setThumbnailUrls((prev) => {
-      const next = { ...prev };
-      if (next[targetIdx]) {
-        URL.revokeObjectURL(next[targetIdx]);
-        delete next[targetIdx];
-      }
-      return next;
-    });
+    setPoseThumbnailUrl(targetIdx, null);
     setLastCapturedPoseIndex(null);
     setPosesRevision((rev) => rev + 1);
     void captureSingleDuoPose(targetIdx);
@@ -1505,6 +1662,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     bgSkipRef.current = true;
     sessionGenerationRef.current += 1;
     abortHdRemovalWorker();
+    disposeSelfieSegmenter();
     setBgModalOpen(false);
     setBgCleanedIndices([]);
     setLastCapturedPoseIndex(null);
@@ -1525,6 +1683,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     nextValue: string,
   ) {
     setBackground(nextType, nextValue);
+    pendingArtifactsRef.current = null;
     if (isHost) {
       void channelRef.current?.broadcast("BACKGROUND_UPDATED", {
         bgType: nextType,
@@ -1539,6 +1698,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
 
   function handleSelectFilter(nextFilter: BoothFilter) {
     setFilter(nextFilter);
+    pendingArtifactsRef.current = null;
     if (isHost) {
       void channelRef.current?.broadcast("BACKGROUND_UPDATED", {
         bgType,
@@ -1550,6 +1710,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
   }
 
   function handleUseDemoCamera() {
+    cameraConnectGenRef.current += 1;
+    if (livekitRef.current) {
+      void livekitRef.current.disconnect();
+      livekitRef.current = null;
+    }
     stopLocalMediaStream();
     setIsDemoCamera(true);
     setCameraReady(true);
@@ -1598,27 +1763,33 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     }
   }
 
-  function handleRequestLeave() {
+  async function handleRequestLeave() {
     if (capturedCount > 0 || activeStep === 3) {
       setExitModalOpen(true);
       return;
     }
     if (isHost) {
-      void channelRef.current?.broadcast("SESSION_ABORTED", {
-        reason: "host_cancelled",
-      });
+      await Promise.race([
+        channelRef.current?.broadcast("SESSION_ABORTED", {
+          reason: "host_cancelled",
+        }) ?? Promise.resolve(),
+        waitMs(350),
+      ]);
       void patchRoomServer({ status: "closed" });
     }
     cleanupAllRoomResources();
     router.push("/create?mode=duo");
   }
 
-  function handleConfirmExit() {
+  async function handleConfirmExit() {
     setExitModalOpen(false);
     if (isHost) {
-      void channelRef.current?.broadcast("SESSION_ABORTED", {
-        reason: "host_cancelled",
-      });
+      await Promise.race([
+        channelRef.current?.broadcast("SESSION_ABORTED", {
+          reason: "host_cancelled",
+        }) ?? Promise.resolve(),
+        waitMs(350),
+      ]);
       void patchRoomServer({ status: "closed" });
     }
     cleanupAllRoomResources();
@@ -1717,6 +1888,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           },
         );
 
+        if (!isMountedRef.current) return;
         setRenderPercent(100);
         setProcessingProgress(100);
         setCaptureStatus("completed");
@@ -1742,6 +1914,8 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             : "Gagal mengunggah hasil Duo. Pose masih aman di memori perangkat.";
         setRenderError(errMessage);
         setRenderStage("error");
+        // Bebaskan Tamu dari modal MEMPROSES_HASIL.EXE yang non-dismissible bila Host gagal unggah
+        void channelRef.current?.broadcast("STEP_CHANGED", { step: 3 });
       }
     },
     [
@@ -1788,6 +1962,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       percent: 12,
     });
 
+    let didComplete = false;
     try {
       const stripBlob = await composeFinalStripPngBlob({
         gridCols,
@@ -1800,13 +1975,20 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
 
       setRenderPercent(26);
       setProcessingProgress(26);
-      setRenderStageLabel("Menyiapkan frame Highlight & Live-Strip GIF...");
+      setRenderStage("encoding_gif");
+      setRenderStageLabel("Merender & meng-encode Highlight GIF...");
       void channelRef.current?.broadcast("PROCESSING_PROGRESS", {
-        stage: "compositing",
-        percent: 26,
+        stage: "encoding_gif",
+        percent: 30,
       });
 
-      const dualFrames = await composeDualGifFrames({
+      if (!gifWorkerRef.current) {
+        gifWorkerRef.current = new GifWorkerClient();
+      }
+      const worker = gifWorkerRef.current;
+
+      // Render & encode berurutan (Highlight -> Live-Strip) agar puncak RAM mobile turun ~70%
+      const highlightPayload = composeHighlightGifFrames({
         gridCols,
         gridRows,
         frameStyle,
@@ -1815,39 +1997,34 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         poses,
       });
 
-      setRenderStage("encoding_gif");
-      setRenderStageLabel("Meng-encode Highlight GIF di Web Worker...");
-      setRenderPercent(34);
-      setProcessingProgress(34);
-      void channelRef.current?.broadcast("PROCESSING_PROGRESS", {
-        stage: "encoding_gif",
-        percent: 34,
-      });
-
-      if (!gifWorkerRef.current) {
-        gifWorkerRef.current = new GifWorkerClient();
-      }
-      const worker = gifWorkerRef.current;
-
       const highlightResult = await worker.encodeGif(
         "highlight",
-        dualFrames.highlight,
+        highlightPayload,
         (pct) => {
-          const mapped = 34 + Math.round(pct * 0.22);
+          const mapped = 30 + Math.round(pct * 0.24);
           setRenderPercent(mapped);
           setProcessingProgress(mapped);
         },
       );
 
-      setRenderStageLabel("Meng-encode Live-Strip GIF di Web Worker...");
+      setRenderStageLabel("Merender & meng-encode Live-Strip GIF...");
       void channelRef.current?.broadcast("PROCESSING_PROGRESS", {
         stage: "encoding_gif",
-        percent: 58,
+        percent: 56,
+      });
+
+      const liveStripPayload = await composeLiveStripGifFrames({
+        gridCols,
+        gridRows,
+        frameStyle,
+        backgroundId: bgValue,
+        filter,
+        poses,
       });
 
       const liveStripResult = await worker.encodeGif(
         "live-strip",
-        dualFrames.liveStrip,
+        liveStripPayload,
         (pct) => {
           const mapped = 56 + Math.round(pct * 0.22);
           setRenderPercent(mapped);
@@ -1870,6 +2047,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       pendingArtifactsRef.current = artifacts;
 
       await uploadDuoArtifactsToCloud(artifacts);
+      didComplete = useBoothStore.getState().captureStatus === "completed";
     } catch (error) {
       setRenderError(
         error instanceof Error
@@ -1877,12 +2055,16 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           : "Terjadi kesalahan saat memproses foto strip & Dual-GIF Duo.",
       );
       setRenderStage("error");
+      // Bebaskan Tamu dari modal MEMPROSES_HASIL.EXE yang non-dismissible bila Host gagal
+      void channelRef.current?.broadcast("STEP_CHANGED", { step: 3 });
     } finally {
       if (gifWorkerRef.current) {
         gifWorkerRef.current.terminate();
         gifWorkerRef.current = null;
       }
-      setCaptureStatus("review");
+      if (!didComplete) {
+        setCaptureStatus("review");
+      }
     }
   }
 
@@ -1931,8 +2113,8 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
 
   const hasTransparency = useMemo(() => {
     void posesRevision;
-    return cutoutStore.hasAnyTransparency();
-  }, [posesRevision]);
+    return cutoutStore.areAllPosesTransparent(totalPoses);
+  }, [posesRevision, totalPoses]);
 
   const activeBgLabel = useMemo(() => {
     const preset = BACKGROUND_PRESETS.find((p) => p.id === bgValue);

@@ -14,7 +14,7 @@
 import type { ImageSegmenter, ImageSegmenterResult } from "@mediapipe/tasks-vision";
 
 const MEDIAPIPE_WASM_CDN =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm";
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 const SELFIE_MULTICLASS_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float16/latest/selfie_multiclass_256x256.tflite";
 const SELFIE_BINARY_MODEL_URL =
@@ -105,9 +105,14 @@ export function refineAlphaMaskBuffer(
 
 let segmenterInstance: ImageSegmenter | null = null;
 let segmenterInitPromise: Promise<ImageSegmenter | null> | null = null;
+let segmenterGeneration = 0;
 let currentStatus: SegmenterStatus = "idle";
 let activeModelKind: ActiveModelKind = "multiclass";
 let lastTimestampMs = 0;
+
+export function resetTemporalMaskHistory(): void {
+  prevMaskAlpha = null;
+}
 
 // Offscreen scratch canvases & history mask untuk menghindari alokasi per frame
 let maskCanvas: HTMLCanvasElement | null = null;
@@ -191,6 +196,7 @@ export async function initSelfieSegmenter(): Promise<ImageSegmenter | null> {
   if (segmenterInstance) return segmenterInstance;
   if (segmenterInitPromise) return segmenterInitPromise;
 
+  const myGen = segmenterGeneration;
   currentStatus = "loading";
 
   segmenterInitPromise = (async () => {
@@ -200,14 +206,18 @@ export async function initSelfieSegmenter(): Promise<ImageSegmenter | null> {
         MEDIAPIPE_WASM_CDN,
       );
 
+      if (myGen !== segmenterGeneration) {
+        return null;
+      }
+
       let instance: ImageSegmenter;
+      let resolvedKind: ActiveModelKind = "multiclass";
       try {
         instance = await createSegmenterWithFallback(
           vision,
           fileset,
           SELFIE_MULTICLASS_MODEL_URL,
         );
-        activeModelKind = "multiclass";
       } catch (multiclassError) {
         console.warn(
           "[DuoSnap] Multiclass segmenter gagal, fallback ke binary:",
@@ -218,17 +228,29 @@ export async function initSelfieSegmenter(): Promise<ImageSegmenter | null> {
           fileset,
           SELFIE_BINARY_MODEL_URL,
         );
-        activeModelKind = "binary";
+        resolvedKind = "binary";
+      }
+
+      if (myGen !== segmenterGeneration) {
+        try {
+          instance.close();
+        } catch {
+          // Abaikan error saat menutup instance yang sudah dibatalkan
+        }
+        return null;
       }
 
       segmenterInstance = instance;
+      activeModelKind = resolvedKind;
       prevMaskAlpha = null;
       currentStatus = "ready";
       return instance;
     } catch (error) {
       console.warn("[DuoSnap] MediaPipe segmenter tidak tersedia:", error);
-      currentStatus = "unavailable";
-      segmenterInitPromise = null;
+      if (myGen === segmenterGeneration) {
+        currentStatus = "unavailable";
+        segmenterInitPromise = null;
+      }
       return null;
     }
   })();
@@ -361,9 +383,92 @@ export function renderVideoCutoutToCanvas(
 }
 
 /**
- * Membersihkan instance MediaPipe dan riwayat mask saat meninggalkan studio.
+ * Memotong latar satu frame klip `ImageBitmap` (480x360) menggunakan MediaPipe
+ * secara batch (Opsi 1A-Batch di modal HAPUS_LATAR_AI.EXE) agar latar Langkah 3
+ * tampil juga di `highlight.gif` & `live-strip.gif` tanpa membebani countdown.
+ */
+export async function segmentClipBitmapToCutout(
+  source: ImageBitmap,
+): Promise<ImageBitmap | null> {
+  if (typeof document === "undefined" || !segmenterInstance) return null;
+  if (source.width <= 0 || source.height <= 0) return null;
+
+  const width = source.width;
+  const height = source.height;
+  const workCanvas = document.createElement("canvas");
+  workCanvas.width = width;
+  workCanvas.height = height;
+
+  let result: ImageSegmenterResult | null = null;
+  try {
+    const ctx = workCanvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.drawImage(source, 0, 0, width, height);
+
+    const now = performance.now();
+    const timestampMs = now > lastTimestampMs ? now : lastTimestampMs + 1;
+    lastTimestampMs = timestampMs;
+
+    result = segmenterInstance.segmentForVideo(workCanvas, timestampMs);
+    const confidenceMasks = result.confidenceMasks;
+    if (!confidenceMasks || confidenceMasks.length === 0) {
+      return null;
+    }
+
+    const isMulticlass =
+      activeModelKind === "multiclass" && confidenceMasks.length >= 6;
+    const targetMask = isMulticlass
+      ? confidenceMasks[0]
+      : confidenceMasks.length > 1
+        ? confidenceMasks[1]
+        : confidenceMasks[0];
+    if (!targetMask) return null;
+
+    const maskW = targetMask.width;
+    const maskH = targetMask.height;
+    const floatMask = targetMask.getAsFloat32Array();
+    const maskBundle = ensureMaskCanvas(maskW, maskH);
+    if (!maskBundle) return null;
+
+    prevMaskAlpha = refineAlphaMaskBuffer({
+      confidence: floatMask,
+      isBackgroundConfidence: isMulticlass,
+      outRgba: maskBundle.imageData.data,
+      prevAlpha: prevMaskAlpha,
+      options: {
+        lowThreshold: 0.38,
+        highThreshold: 0.76,
+        smoothing: 0.28,
+      },
+    });
+
+    maskBundle.ctx.putImageData(maskBundle.imageData, 0, 0);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.filter = "blur(1.2px)";
+    ctx.drawImage(maskBundle.canvas, 0, 0, width, height);
+    ctx.restore();
+
+    return await createImageBitmap(workCanvas);
+  } catch (error) {
+    console.warn("[DuoSnap] Gagal memotong latar frame klip GIF:", error);
+    return null;
+  } finally {
+    if (result) {
+      result.close();
+    }
+    workCanvas.width = 0;
+    workCanvas.height = 0;
+  }
+}
+
+/**
+ * Membersihkan instance MediaPipe dan riwayat mask saat meninggalkan studio atau selesai batch.
  */
 export function disposeSelfieSegmenter(): void {
+  segmenterGeneration += 1;
   if (segmenterInstance) {
     try {
       segmenterInstance.close();
@@ -375,7 +480,11 @@ export function disposeSelfieSegmenter(): void {
   segmenterInitPromise = null;
   currentStatus = "idle";
   activeModelKind = "multiclass";
-  maskCanvas = null;
+  if (maskCanvas) {
+    maskCanvas.width = 0;
+    maskCanvas.height = 0;
+    maskCanvas = null;
+  }
   maskImageData = null;
   prevMaskAlpha = null;
 }

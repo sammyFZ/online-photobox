@@ -18,6 +18,7 @@ export interface EncodedGifResult {
 
 export class GifWorkerClient {
   private worker: Worker | null = null;
+  private readonly pendingAbortHandlers = new Map<string, (err: Error) => void>();
 
   private getWorker(): Worker {
     if (!this.worker) {
@@ -45,14 +46,31 @@ export class GifWorkerClient {
     const worker = this.getWorker();
     const jobId = `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Copy frame buffers agar bisa ditransfer tanpa memengaruhi buffer lain
+    // Zero-copy transfer langsung bila Uint8ClampedArray memiliki ArrayBuffer penuh sendiri
+    const seenBuffers = new Set<ArrayBuffer>();
     const frameBuffers: ArrayBuffer[] = payload.frames.map((frame) => {
+      if (
+        frame.buffer instanceof ArrayBuffer &&
+        frame.byteOffset === 0 &&
+        frame.byteLength === frame.buffer.byteLength &&
+        !seenBuffers.has(frame.buffer)
+      ) {
+        seenBuffers.add(frame.buffer);
+        return frame.buffer;
+      }
       const buf = new ArrayBuffer(frame.byteLength);
       new Uint8Array(buf).set(frame);
+      seenBuffers.add(buf);
       return buf;
     });
 
     return new Promise<EncodedGifResult>((resolve, reject) => {
+      const cleanup = () => {
+        this.pendingAbortHandlers.delete(jobId);
+        worker.removeEventListener("message", handleMessage);
+        worker.removeEventListener("error", handleError);
+      };
+
       const handleMessage = (event: MessageEvent<GifWorkerOutgoingMessage>) => {
         const msg = event.data;
         if (msg.id !== jobId) return;
@@ -82,10 +100,10 @@ export class GifWorkerClient {
         reject(new Error(event.message || "Terjadi error pada GIF Web Worker."));
       };
 
-      const cleanup = () => {
-        worker.removeEventListener("message", handleMessage);
-        worker.removeEventListener("error", handleError);
-      };
+      this.pendingAbortHandlers.set(jobId, (abortErr: Error) => {
+        cleanup();
+        reject(abortErr);
+      });
 
       worker.addEventListener("message", handleMessage);
       worker.addEventListener("error", handleError);
@@ -105,6 +123,13 @@ export class GifWorkerClient {
   }
 
   terminate(): void {
+    const abortError = new Error("Proses encoding GIF dibatalkan.");
+    const handlers = Array.from(this.pendingAbortHandlers.values());
+    this.pendingAbortHandlers.clear();
+    for (const abort of handlers) {
+      abort(abortError);
+    }
+
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
