@@ -17,6 +17,7 @@ export interface CameraPermissionModalProps {
   open: boolean;
   mode: CameraPermissionMode;
   errorMessage: string | null;
+  studioLabel?: string;
   onRequestCamera: () => void;
   onUseDemoCamera: () => void;
   onClose: () => void;
@@ -26,6 +27,7 @@ export function CameraPermissionModal({
   open,
   mode,
   errorMessage,
+  studioLabel = "PERSIAPAN STUDIO SOLO",
   onRequestCamera,
   onUseDemoCamera,
   onClose,
@@ -66,7 +68,7 @@ export function CameraPermissionModal({
                 ? "AKSES KAMERA DIPERLUKAN"
                 : isRequesting
                   ? "MENUNGGU PERSETUJUAN BROWSER"
-                  : "PERSIAPAN STUDIO SOLO"}
+                  : studioLabel}
             </span>
             <h2 className="font-headline text-base leading-snug font-bold text-on-surface sm:text-lg">
               {isDenied
