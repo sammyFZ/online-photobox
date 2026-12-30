@@ -10,6 +10,7 @@ import {
   isValidRoomCode,
   normalizeRoomCode,
 } from "@/lib/canvas/frame-catalog";
+import { getOrCreateGuestToken } from "@/stores/guest-token";
 
 /**
  * Form inline untuk bergabung ke room Duo menggunakan kode `#SNAP-XXXX`.
@@ -35,9 +36,18 @@ export function HeroJoinForm() {
 
     setSubmitting(true);
     try {
+      const guestToken = getOrCreateGuestToken();
       const room = await apiFetch<RoomInfoResponseData>(
         `/api/rooms/${encodeURIComponent(normalized)}`,
+        {
+          headers: guestToken ? { "x-guest-token": guestToken } : undefined,
+        },
       );
+
+      if (room.status === "completed") {
+        router.push(`/r/${encodeURIComponent(normalized)}`);
+        return;
+      }
 
       if (room.isFull && !room.role) {
         toast({
@@ -56,7 +66,7 @@ export function HeroJoinForm() {
           title: "GAGAL MEMBUKA ROOM",
           description:
             error.status === 404
-              ? `Room #${normalized} belum ditemukan atau endpoint backend belum aktif.`
+              ? `Room #${normalized} tidak ditemukan. Periksa kembali kodenya.`
               : error.message,
         });
       } else {

@@ -59,6 +59,8 @@ describe("Batch 4B — duo-frame layout & Supabase Realtime contract", () => {
         "SESSION_ABORTED",
       ]),
     );
-    expect(buildRoomChannelName(" snap-7x9k ")).toBe("room:SNAP-7X9K");
+    expect(
+      buildRoomChannelName(" 7d9e1b4a-3c2d-4f1e-9a8b-1c2d3e4f5a6b "),
+    ).toBe("photobox:room:7d9e1b4a-3c2d-4f1e-9a8b-1c2d3e4f5a6b");
   });
 });

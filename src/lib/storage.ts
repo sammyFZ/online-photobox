@@ -159,19 +159,24 @@ export async function verifySessionFilesExist(sessionId: string): Promise<{
         ? (file.metadata as { size?: unknown; mimetype?: unknown })
         : undefined;
 
-    if (typeof metadata?.size === "number") {
-      if (metadata.size <= 0) {
-        missing.push(fileName);
-      } else if (metadata.size > rule.maxBytes) {
-        oversized.push(fileName);
-      }
+    const parsedSize =
+      typeof metadata?.size === "number"
+        ? metadata.size
+        : typeof metadata?.size === "string" && metadata.size.trim().length > 0
+          ? Number(metadata.size)
+          : Number.NaN;
+
+    if (!Number.isFinite(parsedSize) || parsedSize <= 0) {
+      missing.push(fileName);
+    } else if (parsedSize > rule.maxBytes) {
+      oversized.push(fileName);
     }
 
-    if (
-      typeof metadata?.mimetype === "string" &&
-      metadata.mimetype.trim().length > 0 &&
-      metadata.mimetype.toLowerCase() !== rule.expectedMime
-    ) {
+    const mime =
+      typeof metadata?.mimetype === "string"
+        ? metadata.mimetype.trim().toLowerCase()
+        : "";
+    if (!mime || mime !== rule.expectedMime) {
       invalidType.push(fileName);
     }
   }

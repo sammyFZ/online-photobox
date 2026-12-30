@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import {
   formatZodError,
+  getClientIp,
   getGuestTokenFromRequest,
   parseJsonBody,
 } from "@/lib/api/request";
@@ -18,6 +19,7 @@ import type {
 } from "@/lib/api/types";
 import { db } from "@/lib/db";
 import { rooms, type RoomConfig } from "@/lib/db/schema";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { roomCodeSchema, updateRoomSchema } from "@/lib/validators/roomSchema";
 import type { BoothMode } from "@/stores/useBoothStore";
 
@@ -33,6 +35,16 @@ export async function GET(request: NextRequest, context: RoomRouteContext) {
       return apiError("VALIDATION_ERROR", "Format kode room tidak valid.", 400, {
         details: formatZodError(parsedCode.error),
       });
+    }
+
+    const rateLimit = await checkRateLimit("rooms_lookup", getClientIp(request));
+    if (!rateLimit.allowed) {
+      return apiError(
+        "RATE_LIMITED",
+        "Terlalu banyak permintaan cek room. Coba lagi sebentar.",
+        429,
+        { retryAfterSeconds: rateLimit.retryAfterSeconds },
+      );
     }
 
     const rows = await db

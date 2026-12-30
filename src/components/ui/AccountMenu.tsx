@@ -79,7 +79,10 @@ export function AccountMenu({
     setSigningOut(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        throw error;
+      }
       useAuthStore.getState().clearUser();
       setOpen(false);
       onActionComplete?.();

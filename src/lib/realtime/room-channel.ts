@@ -30,7 +30,7 @@ export type RoomChannelStatus =
   | "CLOSED";
 
 export interface DuoRoomChannelOptions {
-  roomCode: string;
+  roomId: string;
   role: BoothRole;
   participantKey: string;
   onEvent: <E extends RealtimeEventName>(
@@ -51,10 +51,11 @@ export interface DuoRoomChannelHandle {
 }
 
 /**
- * Membentuk nama topik channel baku (`room:SNAP-XXXX`) dalam huruf besar bersih.
+ * Membentuk nama topik channel baku (`photobox:room:${roomId}`) sesuai `api_contract.md` v1.1
+ * agar memakai UUID 122-bit (tidak mudah ditebak) dan sinkron dengan LiveKit `room-${roomId}`.
  */
-export function buildRoomChannelName(roomCode: string): string {
-  return `room:${roomCode.trim().toUpperCase()}`;
+export function buildRoomChannelName(roomId: string): string {
+  return `photobox:room:${roomId.trim()}`;
 }
 
 /**
@@ -65,9 +66,11 @@ export function buildRoomChannelName(roomCode: string): string {
 export function createDuoRoomChannel(
   options: DuoRoomChannelOptions,
 ): DuoRoomChannelHandle {
-  const channelName = buildRoomChannelName(options.roomCode);
+  const channelName = buildRoomChannelName(options.roomId);
+  let supabaseClient: ReturnType<typeof createSupabaseBrowserClient> | null = null;
   let channel: RealtimeChannel | null = null;
   let subscribed = false;
+  let disposed = false;
 
   function extractPresenceRoles(activeChannel: RealtimeChannel): BoothRole[] {
     const state = activeChannel.presenceState<{ role?: BoothRole }>();
@@ -84,9 +87,11 @@ export function createDuoRoomChannel(
 
   function subscribe(): void {
     if (channel) return;
+    disposed = false;
     options.onStatusChange?.("CONNECTING");
 
     const supabase = createSupabaseBrowserClient();
+    supabaseClient = supabase;
     const nextChannel = supabase.channel(channelName, {
       config: {
         broadcast: { self: false },
@@ -96,6 +101,7 @@ export function createDuoRoomChannel(
 
     for (const eventName of ALL_REALTIME_EVENTS) {
       nextChannel.on("broadcast", { event: eventName }, (message) => {
+        if (disposed || channel !== nextChannel) return;
         const payload = message.payload as RealtimeEventMap[typeof eventName] | undefined;
         if (payload !== undefined) {
           options.onEvent(eventName, payload);
@@ -104,18 +110,22 @@ export function createDuoRoomChannel(
     }
 
     nextChannel.on("presence", { event: "sync" }, () => {
+      if (disposed || channel !== nextChannel) return;
       options.onPresenceRolesChange?.(extractPresenceRoles(nextChannel));
     });
 
     nextChannel.on("presence", { event: "join" }, () => {
+      if (disposed || channel !== nextChannel) return;
       options.onPresenceRolesChange?.(extractPresenceRoles(nextChannel));
     });
 
     nextChannel.on("presence", { event: "leave" }, () => {
+      if (disposed || channel !== nextChannel) return;
       options.onPresenceRolesChange?.(extractPresenceRoles(nextChannel));
     });
 
     nextChannel.subscribe(async (status) => {
+      if (disposed || channel !== nextChannel) return;
       if (status === "SUBSCRIBED") {
         subscribed = true;
         options.onStatusChange?.("SUBSCRIBED");
@@ -146,7 +156,7 @@ export function createDuoRoomChannel(
     event: E,
     payload: RealtimeEventMap[E],
   ): Promise<void> {
-    if (!channel || !subscribed) return;
+    if (!channel || !subscribed || disposed) return;
     try {
       await channel.send({
         type: "broadcast",
@@ -159,9 +169,12 @@ export function createDuoRoomChannel(
   }
 
   async function unsubscribe(): Promise<void> {
+    disposed = true;
     if (!channel) return;
     const target = channel;
+    const client = supabaseClient;
     channel = null;
+    supabaseClient = null;
     subscribed = false;
     try {
       await target.untrack();
@@ -169,7 +182,11 @@ export function createDuoRoomChannel(
       // Abaikan jika channel sudah tutup
     }
     try {
-      await target.unsubscribe();
+      if (client) {
+        await client.removeChannel(target);
+      } else {
+        await target.unsubscribe();
+      }
     } catch {
       // Abaikan error saat cleanup
     }

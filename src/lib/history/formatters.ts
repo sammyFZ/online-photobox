@@ -15,16 +15,29 @@ const MONTHS_ID = [
   "Des",
 ] as const;
 
+const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/;
+const DUMMY_ORIGIN = "https://duosnap.invalid";
+
 /**
- * Mencegah open redirect dengan memastikan target `next` adalah path internal aman.
+ * Mencegah open redirect dengan memastikan target `next` adalah path internal aman
+ * (termasuk memblokir bypass karakter kontrol seperti %09 / tab WHATWG URL).
  */
 export function sanitizeNextPath(raw: string | null | undefined, fallback = "/history"): string {
   if (!raw) return fallback;
+  if (CONTROL_CHAR_REGEX.test(raw)) return fallback;
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
     return fallback;
   }
-  return trimmed;
+  try {
+    const resolved = new URL(trimmed, DUMMY_ORIGIN);
+    if (resolved.origin !== DUMMY_ORIGIN) {
+      return fallback;
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 /**

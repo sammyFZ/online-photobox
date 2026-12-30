@@ -58,6 +58,7 @@ import {
 } from "@/lib/canvas/gif-duration";
 import { GifWorkerClient } from "@/lib/canvas/gif-worker-client";
 import { computeGridLayout } from "@/lib/canvas/grid-layout";
+import { sessionIdSchema } from "@/lib/validators/sessionSchema";
 import {
   DuoLiveKitClient,
   type DuoLiveKitConnectionState,
@@ -509,6 +510,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     <E extends RealtimeEventName>(event: E, payload: RealtimeEventMap[E]) => {
       switch (event) {
         case "ROOM_CONFIG_UPDATED": {
+          if (roleRef.current !== "guest") break;
           const data = payload as RealtimeEventMap["ROOM_CONFIG_UPDATED"];
           setGrid(data.gridCols, data.gridRows);
           setFrameStyle(data.frameStyle);
@@ -584,18 +586,24 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           break;
         }
         case "SESSION_COMPLETED": {
+          if (roleRef.current !== "guest") break;
           const data = payload as RealtimeEventMap["SESSION_COMPLETED"];
+          const parsedSessionId = sessionIdSchema.safeParse(data?.sessionId);
+          if (!parsedSessionId.success) break;
           cleanupAllRoomResources();
           toast({
             variant: "success",
             title: "HASIL DUO SIAP DIBUKA!",
             description: "Mengarahkan ke halaman hasil & bagikan...",
           });
-          router.push(`/s/${data.sessionId}`);
+          router.push(`/s/${encodeURIComponent(parsedSessionId.data)}`);
           break;
         }
         case "SESSION_ABORTED": {
           const data = payload as RealtimeEventMap["SESSION_ABORTED"];
+          if (roleRef.current !== "guest" && data.reason !== "peer_disconnected") {
+            break;
+          }
           cleanupAllRoomResources();
           toast({
             variant: "warning",
@@ -672,7 +680,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         await channelRef.current.unsubscribe();
       }
       const nextChannel = createDuoRoomChannel({
-        roomCode: joined.code,
+        roomId: joined.roomId,
         role: joined.role,
         participantKey: guestToken,
         onEvent: handleRealtimeEvent,
@@ -1714,11 +1722,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         setCaptureStatus("completed");
 
         // Kirim SESSION_COMPLETED agar Tamu ikut otomatis pindah ke /s/[id]
+        // (Status room sudah diubah menjadi "completed" oleh POST /api/sessions/[id]/complete)
         await channelRef.current?.broadcast("SESSION_COMPLETED", {
           sessionId: completed.sessionId,
           shareUrl: completed.shareUrl,
         });
-        await patchRoomServer({ status: "completed" });
 
         cleanupAllRoomResources();
         toast({
@@ -1743,7 +1751,6 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       gridCols,
       gridRows,
       isHost,
-      patchRoomServer,
       roomId,
       router,
       setCaptureStatus,

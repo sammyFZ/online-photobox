@@ -114,18 +114,31 @@ export async function parseJsonBody<T>(
   return { ok: true, data: parsed.data };
 }
 
+const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/;
+const DUMMY_ORIGIN = "https://duosnap.invalid";
+
 /**
- * Mengizinkan redirect hanya ke path internal (mencegah open redirect).
+ * Mengizinkan redirect hanya ke path internal (mencegah open redirect termasuk bypass %09/tab).
  */
 export function sanitizeRedirectPath(
   nextPath: string | null | undefined,
   fallback = "/",
 ): string {
   if (!nextPath) return fallback;
+  if (CONTROL_CHAR_REGEX.test(nextPath)) return fallback;
   if (!nextPath.startsWith("/")) return fallback;
   if (nextPath.startsWith("//") || nextPath.startsWith("/\\")) return fallback;
-  if (nextPath.includes("\\") || /[\r\n]/.test(nextPath)) return fallback;
-  return nextPath;
+  if (nextPath.includes("\\")) return fallback;
+
+  try {
+    const resolved = new URL(nextPath, DUMMY_ORIGIN);
+    if (resolved.origin !== DUMMY_ORIGIN) {
+      return fallback;
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export function getAppBaseUrl(request?: Request): string {

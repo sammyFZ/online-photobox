@@ -137,9 +137,18 @@ describe("lib/storage", () => {
   it("verifies uploaded session files and detects missing or oversized files", async () => {
     storageMocks.list.mockResolvedValueOnce({
       data: [
-        { name: "strip.png", metadata: { size: MAX_STRIP_BYTES } },
-        { name: "highlight.gif", metadata: { size: MAX_GIF_BYTES } },
-        { name: "live-strip.gif", metadata: { size: 1024 } },
+        {
+          name: "strip.png",
+          metadata: { size: MAX_STRIP_BYTES, mimetype: "image/png" },
+        },
+        {
+          name: "highlight.gif",
+          metadata: { size: MAX_GIF_BYTES, mimetype: "image/gif" },
+        },
+        {
+          name: "live-strip.gif",
+          metadata: { size: 1024, mimetype: "image/gif" },
+        },
       ],
       error: null,
     });
@@ -153,8 +162,14 @@ describe("lib/storage", () => {
 
     storageMocks.list.mockResolvedValueOnce({
       data: [
-        { name: "strip.png", metadata: { size: MAX_STRIP_BYTES + 1 } },
-        { name: "highlight.gif", metadata: { size: MAX_GIF_BYTES + 10 } },
+        {
+          name: "strip.png",
+          metadata: { size: MAX_STRIP_BYTES + 1, mimetype: "image/png" },
+        },
+        {
+          name: "highlight.gif",
+          metadata: { size: MAX_GIF_BYTES + 10, mimetype: "image/gif" },
+        },
       ],
       error: null,
     });

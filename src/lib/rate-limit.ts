@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 
-export type RateLimitEndpoint = "rooms" | "sessions_init" | "livekit_token";
+export type RateLimitEndpoint =
+  | "rooms"
+  | "rooms_lookup"
+  | "rooms_join"
+  | "sessions_init"
+  | "livekit_token";
 
 export interface RateLimitRule {
   limit: number;
@@ -12,6 +17,8 @@ export const RATE_LIMIT_RULES: Readonly<
   Record<RateLimitEndpoint, RateLimitRule>
 > = {
   rooms: { limit: 15, windowSeconds: 3600 },
+  rooms_lookup: { limit: 60, windowSeconds: 3600 },
+  rooms_join: { limit: 60, windowSeconds: 3600 },
   sessions_init: { limit: 20, windowSeconds: 3600 },
   livekit_token: { limit: 30, windowSeconds: 3600 },
 };

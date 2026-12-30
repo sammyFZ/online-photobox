@@ -1,6 +1,10 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { formatZodError, parseJsonBody } from "@/lib/api/request";
+import {
+  formatZodError,
+  getClientIp,
+  parseJsonBody,
+} from "@/lib/api/request";
 import { apiError, apiOk } from "@/lib/api/response";
 import {
   getOptionalAuthUserId,
@@ -10,6 +14,7 @@ import {
 import type { JoinRoomResponseData, RoomStatus } from "@/lib/api/types";
 import { db } from "@/lib/db";
 import { rooms } from "@/lib/db/schema";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { joinRoomSchema, roomCodeSchema } from "@/lib/validators/roomSchema";
 
 interface JoinRoomRouteContext {
@@ -33,6 +38,16 @@ export async function POST(request: NextRequest, context: JoinRoomRouteContext) 
     );
     if (!parsedBody.ok) {
       return parsedBody.response;
+    }
+
+    const rateLimit = await checkRateLimit("rooms_join", getClientIp(request));
+    if (!rateLimit.allowed) {
+      return apiError(
+        "RATE_LIMITED",
+        "Terlalu banyak percobaan gabung room. Coba lagi sebentar.",
+        429,
+        { retryAfterSeconds: rateLimit.retryAfterSeconds },
+      );
     }
 
     const rows = await db

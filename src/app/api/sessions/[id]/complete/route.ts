@@ -11,7 +11,7 @@ import { isSessionExpired } from "@/lib/api/sessions";
 import type { CompleteSessionResponseData } from "@/lib/api/types";
 import { db } from "@/lib/db";
 import { photoSessions, rooms, sessionParticipants } from "@/lib/db/schema";
-import { verifySessionFilesExist } from "@/lib/storage";
+import { deleteStorageObjects, verifySessionFilesExist } from "@/lib/storage";
 import {
   completeSessionSchema,
   sessionIdSchema,
@@ -106,6 +106,20 @@ export async function POST(request: NextRequest, context: SessionRouteContext) {
 
     const verification = await verifySessionFilesExist(session.id);
     if (!verification.ok) {
+      const rejectedFiles = Array.from(
+        new Set([...verification.oversized, ...verification.invalidType]),
+      );
+      if (rejectedFiles.length > 0) {
+        const rejectedKeys = rejectedFiles.map(
+          (fileName) => `sessions/${session.id}/${fileName}`,
+        );
+        await deleteStorageObjects(rejectedKeys).catch((cleanupErr) => {
+          console.error(
+            "[API] Gagal membersihkan file invalid di storage:",
+            cleanupErr,
+          );
+        });
+      }
       return apiError(
         "MEDIA_UPLOAD_INCOMPLETE",
         "Sebagian file hasil foto belum masuk ke penyimpanan. Silakan coba simpan ulang.",

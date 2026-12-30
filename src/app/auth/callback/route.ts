@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getAppBaseUrl, sanitizeRedirectPath } from "@/lib/api/request";
+import { sanitizeRedirectPath } from "@/lib/api/request";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
+  const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
   const safeNext = sanitizeRedirectPath(searchParams.get("next"), "/");
-  const baseUrl = getAppBaseUrl(request);
+  // Gunakan origin request agar cookie sesi Supabase tetap berada di host yang sama
+  // (penting untuk Vercel Preview, localhost, maupun uji LAN mobile).
+  const baseUrl = origin;
 
   if (!code) {
     return NextResponse.redirect(

@@ -49,24 +49,28 @@ export function mapSupabaseUserToProfile(
 }
 
 let authInitialized = false;
-let meSynced = false;
+let meSyncedUserId: string | null = null;
 
 async function syncProfileFromApi(
+  userId: string,
   set: (partial: Partial<AuthState>) => void,
+  force = false,
 ): Promise<void> {
-  if (meSynced) return;
-  meSynced = true;
+  if (!force && meSyncedUserId === userId) return;
+  meSyncedUserId = userId;
   try {
     const data = await apiFetch<MeResponseData>("/api/me");
     if (data.authenticated && data.user) {
       set({ user: data.user, hydrated: true });
     } else {
       set({ user: null, hydrated: true });
-      meSynced = false;
+      meSyncedUserId = null;
     }
   } catch {
     // Biarkan profil lokal dari getSession() tetap tampil jika request background gagal
-    meSynced = false;
+    if (meSyncedUserId === userId) {
+      meSyncedUserId = null;
+    }
   }
 }
 
@@ -76,7 +80,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setUser: (user) => set({ user, hydrated: true }),
   clearUser: () => {
-    meSynced = false;
+    meSyncedUserId = null;
     set({ user: null, hydrated: true });
   },
 
@@ -104,7 +108,7 @@ export const useAuthStore = create<AuthState>((set) => ({
             hydrated: true,
           });
           // 2. Sinkronkan profil DB dari GET /api/me sekali di background
-          void syncProfileFromApi(set);
+          void syncProfileFromApi(sessionUser.id, set);
         } else {
           set({ user: null, hydrated: true });
         }
@@ -114,16 +118,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
 
     // 3. Dengarkan perubahan auth real-time (login / logout / token refresh)
-    supabase.auth.onAuthStateChange((_event, session) => {
+    supabase.auth.onAuthStateChange((event, session) => {
       const sessionUser = session?.user;
       if (sessionUser) {
         set({
           user: mapSupabaseUserToProfile(sessionUser),
           hydrated: true,
         });
-        void syncProfileFromApi(set);
+        void syncProfileFromApi(sessionUser.id, set, event === "USER_UPDATED");
       } else {
-        meSynced = false;
+        meSyncedUserId = null;
         set({ user: null, hydrated: true });
       }
     });

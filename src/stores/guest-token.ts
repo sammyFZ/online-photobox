@@ -9,7 +9,12 @@ function readCookie(name: string): string | null {
   for (const part of parts) {
     const trimmed = part.trim();
     if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length));
+      const rawValue = trimmed.slice(prefix.length);
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
     }
   }
   return null;
@@ -17,7 +22,15 @@ function readCookie(name: string): string | null {
 
 function writeGuestTokenCookie(token: string): void {
   if (typeof document === "undefined") return;
-  document.cookie = `${GUEST_TOKEN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${GUEST_TOKEN_MAX_AGE_SEC}; SameSite=Lax`;
+  const secureFlag =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : "";
+  document.cookie = `${GUEST_TOKEN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${GUEST_TOKEN_MAX_AGE_SEC}; SameSite=Lax${secureFlag}`;
+}
+
+function isValidTokenLength(value: string | null): value is string {
+  return typeof value === "string" && value.length >= 8 && value.length <= 64;
 }
 
 function generateUuidV4(): string {
@@ -51,11 +64,11 @@ export function getOrCreateGuestToken(): string {
     existing = null;
   }
 
-  if (!existing || existing.length < 8) {
+  if (!isValidTokenLength(existing)) {
     existing = readCookie(GUEST_TOKEN_COOKIE_NAME);
   }
 
-  const token = existing && existing.length >= 8 ? existing : generateUuidV4();
+  const token = isValidTokenLength(existing) ? existing : generateUuidV4();
 
   try {
     window.localStorage.setItem(GUEST_TOKEN_STORAGE_KEY, token);
