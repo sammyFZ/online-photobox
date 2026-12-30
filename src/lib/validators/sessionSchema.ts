@@ -16,13 +16,6 @@ export const backgroundIdSchema = z
       "backgroundId harus salah satu dari 10 preset baku atau warna hex #RRGGBB.",
   });
 
-export const colorFilterSchema = z.enum([
-  "normal",
-  "bw",
-  "warm-vintage",
-  "soft-pastel",
-]);
-
 export const sessionModeSchema = z.enum(["solo", "duo"]);
 
 export const gifDurationMsSchema = z

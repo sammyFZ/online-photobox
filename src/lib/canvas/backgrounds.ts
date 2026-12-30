@@ -120,16 +120,6 @@ export function isValidBackgroundId(value: string): value is BackgroundId {
   return isBackgroundPresetId(value) || isValidHexColor(value);
 }
 
-export function getBackgroundPresetById(
-  id: BackgroundPresetId,
-): BackgroundPreset {
-  const found = BACKGROUND_PRESETS.find((preset) => preset.id === id);
-  if (!found) {
-    throw new RangeError(`Preset latar tidak ditemukan: ${id}`);
-  }
-  return found;
-}
-
 /**
  * Subset minimal dari CanvasRenderingContext2D / OffscreenCanvasRenderingContext2D
  * agar fungsi render latar dapat dipakai di browser, Web Worker, maupun unit test.

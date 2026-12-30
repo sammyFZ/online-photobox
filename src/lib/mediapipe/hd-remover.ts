@@ -9,13 +9,9 @@
  */
 
 import type {
-  BgRemovalModelName,
   BgRemovalWorkerRequest,
   BgRemovalWorkerResponse,
 } from "@/workers/bg-removal.worker";
-
-export type HdRemoverStatus = "idle" | "loading" | "ready" | "unavailable";
-export type HdModelName = BgRemovalModelName;
 
 export interface HdRemovalProgressInfo {
   phase: "download" | "compute";
@@ -29,17 +25,7 @@ interface PendingWorkerJob {
 }
 
 let workerInstance: Worker | null = null;
-let status: HdRemoverStatus = "idle";
-let activeModel: HdModelName = "isnet_fp16";
 const pendingJobs = new Map<string, PendingWorkerJob>();
-
-export function getHdRemoverStatus(): HdRemoverStatus {
-  return status;
-}
-
-export function getActiveHdModelName(): HdModelName {
-  return activeModel;
-}
 
 function getOrCreateWorker(): Worker | null {
   if (typeof window === "undefined" || typeof Worker === "undefined") {
@@ -69,8 +55,6 @@ function getOrCreateWorker(): Worker | null {
       pendingJobs.delete(msg.id);
 
       if (msg.type === "done") {
-        activeModel = msg.modelUsed;
-        status = "ready";
         pending.resolve(msg.buffer);
         return;
       }
@@ -82,14 +66,12 @@ function getOrCreateWorker(): Worker | null {
     worker.onerror = (event: ErrorEvent) => {
       console.warn("[DuoSnap] Error fatal Web Worker AI HD:", event.message);
       abortHdRemovalWorker();
-      status = "unavailable";
     };
 
     workerInstance = worker;
     return worker;
   } catch (error) {
     console.warn("[DuoSnap] Tidak bisa membuat Web Worker AI HD:", error);
-    status = "unavailable";
     return null;
   }
 }
@@ -174,10 +156,6 @@ export async function removeBackgroundHdFromCanvas(
     const worker = getOrCreateWorker();
     if (!worker) {
       return null;
-    }
-
-    if (status === "idle") {
-      status = "loading";
     }
 
     const inputBuffer = await inputBlob.arrayBuffer();

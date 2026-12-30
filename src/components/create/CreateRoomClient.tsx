@@ -260,7 +260,7 @@ export function CreateRoomClient() {
           title: "GAGAL MEMBUAT ROOM DUO",
           description:
             error.status === 404
-              ? "Endpoint pembuatan room (/api/rooms) belum aktif di server lokal. Kamu tetap bisa mencoba Mode Solo."
+              ? "Layanan pembuatan room sedang tidak tersedia. Coba lagi sebentar atau gunakan Mode Solo."
               : error.message,
         });
       } else {

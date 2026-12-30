@@ -21,7 +21,6 @@ import {
   formatSessionHeaderLabel,
 } from "@/lib/history/formatters";
 import { EASE_OUT, SPRING_SNAPPY } from "@/lib/motion/presets";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken } from "@/stores/guest-token";
 import { HistorySessionCard } from "./HistorySessionCard";
 import {
@@ -87,39 +86,6 @@ export function HistoryClient() {
           if (err.status === 401 || err.code === "UNAUTHORIZED") {
             setStatus("unauthenticated");
             return;
-          }
-
-          // Jika endpoint `/api/history` belum ter-merge di dev lokal (404), cek sesi Supabase client
-          if (err.status === 404) {
-            try {
-              const supabase = createSupabaseBrowserClient();
-              const {
-                data: { user: authUser },
-              } = await supabase.auth.getUser();
-              if (!authUser) {
-                setStatus("unauthenticated");
-                return;
-              }
-              setUser({
-                id: authUser.id,
-                email: authUser.email ?? "",
-                displayName:
-                  (authUser.user_metadata?.display_name as string | undefined) ??
-                  (authUser.user_metadata?.full_name as string | undefined) ??
-                  null,
-                avatarUrl:
-                  (authUser.user_metadata?.avatar_url as string | undefined) ??
-                  null,
-              });
-              setSessions([]);
-              setTotal(0);
-              setTotalPages(0);
-              setStatus("ready");
-              return;
-            } catch {
-              setStatus("unauthenticated");
-              return;
-            }
           }
 
           setErrorMessage(err.message);
@@ -196,7 +162,7 @@ export function HistoryClient() {
 
   if (status === "unauthenticated") {
     return (
-      <div className="mx-auto flex min-h-[55vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6">
+      <div className="mx-auto flex min-h-[55dvh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6">
         <div className="border-2 border-border-strong bg-surface-elevated px-6 py-4 shadow-pixel-md">
           <p className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
             MENGARAHKAN KE HALAMAN MASUK...
