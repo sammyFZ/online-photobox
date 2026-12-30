@@ -137,6 +137,8 @@ export function Navbar({
     return () => observer.disconnect();
   }, [variant]);
 
+  const showGuestHistoryLink = !user;
+
   const navLinks =
     variant === "landing"
       ? [
@@ -147,11 +149,15 @@ export function Navbar({
             sectionId: "pilihan-strip",
           },
           { href: "/#panduan", label: "Panduan", sectionId: "panduan" },
-          { href: "/history", label: "Riwayat", sectionId: null },
+          ...(showGuestHistoryLink
+            ? [{ href: "/history", label: "Riwayat", sectionId: null }]
+            : []),
         ]
       : [
           { href: backHref, label: backLabel, sectionId: null },
-          { href: "/history", label: "Riwayat", sectionId: null },
+          ...(showGuestHistoryLink
+            ? [{ href: "/history", label: "Riwayat", sectionId: null }]
+            : []),
         ];
 
   const userBadgeLabel = user
