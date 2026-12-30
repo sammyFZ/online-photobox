@@ -69,7 +69,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const { toast } = useToast();
 
   const nextPath = useMemo(
-    () => sanitizeNextPath(searchParams.get("next"), "/history"),
+    () => sanitizeNextPath(searchParams.get("next"), "/"),
     [searchParams],
   );
   const oauthErrorParam = searchParams.get("error");

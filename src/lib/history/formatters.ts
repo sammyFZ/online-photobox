@@ -28,6 +28,40 @@ export function sanitizeNextPath(raw: string | null | undefined, fallback = "/hi
 }
 
 /**
+ * Membentuk URL `/login?next=<currentUrl>` agar setelah masuk pengguna kembali
+ * ke halaman asalnya. Menghindari loop redirect saat berada di `/login` atau `/register`.
+ */
+export function buildLoginHref(
+  pathname: string | null | undefined,
+  search?: string | null,
+): string {
+  if (!pathname) return "/login";
+  const cleanPath = pathname.trim();
+  if (
+    !cleanPath ||
+    cleanPath === "/login" ||
+    cleanPath === "/register" ||
+    cleanPath.startsWith("/login/") ||
+    cleanPath.startsWith("/register/")
+  ) {
+    return "/login";
+  }
+
+  let normalizedSearch = "";
+  if (search) {
+    const trimmedSearch = search.trim();
+    if (trimmedSearch && trimmedSearch !== "?") {
+      normalizedSearch = trimmedSearch.startsWith("?")
+        ? trimmedSearch
+        : `?${trimmedSearch}`;
+    }
+  }
+
+  const safeTarget = sanitizeNextPath(`${cleanPath}${normalizedSearch}`, "/");
+  return `/login?next=${encodeURIComponent(safeTarget)}`;
+}
+
+/**
  * Memformat tanggal ISO-8601 ke format ringkas Indonesia (mis. "21 Des 2026").
  */
 export function formatShortDateId(isoString: string): string {

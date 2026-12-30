@@ -19,6 +19,7 @@ export interface StripProgressPanelProps {
   /** Indeks pose terakhir (0-based) yang masih bisa diulang; pose lain otomatis terkunci */
   retakeablePoseIndex: number | null;
   isCapturing: boolean;
+  modeLabel?: string;
   onRetakeLastPose: () => void;
   onContinueToBackground: () => void;
 }
@@ -36,6 +37,7 @@ export function StripProgressPanel({
   activePoseIndex,
   retakeablePoseIndex,
   isCapturing,
+  modeLabel = "DUOSNAP SOLO",
   onRetakeLastPose,
   onContinueToBackground,
 }: StripProgressPanelProps) {
@@ -202,7 +204,7 @@ export function StripProgressPanel({
             className="mt-2.5 flex items-center justify-between gap-2 border-2 border-border-strong px-2.5 py-1.5"
           >
             <span className="truncate font-headline text-[10px] font-bold tracking-[0.06em]">
-              DUOSNAP SOLO
+              {modeLabel}
             </span>
             <span className="shrink-0 font-mono text-[10px] font-bold">
               {gridCols}×{gridRows}
