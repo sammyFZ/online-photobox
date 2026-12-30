@@ -339,12 +339,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
-      <Navbar
-        variant="subpage"
-        backLabel="← Beranda"
-        backHref="/"
-        hideFloatingIsland
-      />
+      <Navbar variant="subpage" backLabel="← Beranda" backHref="/" />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-6">
         {/* Stepper statis — tidak bersaing dengan animasi cetak foto */}
