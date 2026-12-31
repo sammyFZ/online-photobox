@@ -2247,16 +2247,15 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
       <Navbar
         variant="subpage"
-        backLabel="← Pilih Frame"
-        backHref="/create?mode=duo"
+        hideBackLink
         hideFloatingIsland
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2.5 pb-12 sm:px-6 sm:pt-4">
         {/* Header Bar Mode Duo: Role Badge, Kode Room + Salin, Timer 05:00 & Keluar */}
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-[11px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm">
+        <div className="mb-2.5 flex flex-col gap-2 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:py-1 sm:text-[11px]">
               <Image
                 src="/icons/pixel/users-duo.svg"
                 alt=""
@@ -2272,7 +2271,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
               type="button"
               onClick={() => void handleCopyRoomField("code")}
               title="Salin kode room"
-              className="btn-arcade inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 bg-surface-elevated px-2.5 py-1 font-mono text-xs font-bold text-primary shadow-pixel-sm"
+              className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 bg-surface-elevated px-2.5 py-1 font-mono text-xs font-bold text-primary shadow-pixel-sm"
             >
               <span>#{normalizedCode}</span>
               <Image
@@ -2290,7 +2289,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             </button>
 
             <span
-              className={`inline-flex items-center border-2 border-border-strong px-2 py-1 font-mono text-[11px] font-bold ${
+              className={`inline-flex min-h-[32px] items-center border-2 border-border-strong px-2 py-0.5 font-mono text-[10px] font-bold sm:min-h-[36px] sm:py-1 sm:text-[11px] ${
                 peerConnected
                   ? "bg-tertiary-container text-on-surface"
                   : "bg-surface-elevated text-on-surface-muted"
@@ -2300,12 +2299,13 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
             <SessionTimer remainingSec={sessionRemainingSec} />
             <PixelButton
               variant="secondary"
               size="sm"
               onClick={handleRequestLeave}
+              className="shrink-0"
             >
               ← Keluar Room
             </PixelButton>
@@ -2313,7 +2313,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         </div>
 
         {/* Stepper Langkah 2 atau 3 */}
-        <BoothStepper activeStep={activeStep} className="mb-5" />
+        <BoothStepper activeStep={activeStep} className="mb-3 sm:mb-5" />
 
         {/* Reconnecting / Offline Banner (Figma 13:1505) */}
         <OfflineBanner
@@ -2327,11 +2327,26 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <div className="border-2 border-border-strong bg-surface-elevated p-5 shadow-pixel-md">
-                <div className="aspect-[4/3] w-full border-2 border-border-subtle bg-surface-tinted" />
+                <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 border-2 border-border-subtle bg-surface-tinted p-6 text-center">
+                  <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
+                    <span
+                      aria-hidden="true"
+                      className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-tertiary"
+                    />
+                    <span>MENGHUBUNGKAN KE ROOM #{normalizedCode}...</span>
+                  </span>
+                  <p className="font-mono text-[11px] text-on-surface-muted">
+                    Menyiapkan koneksi real-time &amp; slot kamera Duo
+                  </p>
+                </div>
               </div>
             </div>
             <div className="lg:col-span-5">
-              <div className="h-80 border-2 border-border-strong bg-surface-elevated p-5 shadow-pixel-md" />
+              <div className="flex h-80 flex-col items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated p-5 text-center shadow-pixel-md">
+                <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface-muted">
+                  MEMUAT STRIP_DUO.EXE...
+                </span>
+              </div>
             </div>
           </div>
         ) : (

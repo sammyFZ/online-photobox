@@ -66,7 +66,7 @@ const VARIANT_META: Record<
   },
 };
 
-const DEFAULT_TOAST_DURATION_MS = 4500;
+const DEFAULT_TOAST_DURATION_MS = 3500;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed top-16 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:top-auto sm:bottom-4"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((item) => {
@@ -163,7 +163,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismissToast(item.id)}
                   aria-label="Tutup notifikasi"
-                  className="btn-arcade flex h-9 min-h-[36px] w-9 shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
+                  className="btn-arcade flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
                 >
                   ×
                 </button>

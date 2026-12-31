@@ -169,7 +169,7 @@ export function HeroMiniBooth() {
               <button
                 type="button"
                 onClick={handleSnapDemo}
-                className="btn-arcade inline-flex min-h-[36px] items-center gap-1.5 bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
+                className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
               >
                 <Image
                   src="/icons/pixel/camera.svg"
@@ -276,14 +276,14 @@ export function HeroMiniBooth() {
             </motion.div>
 
             {/* Quick Frame Swatch Toy Bar */}
-            <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-border-subtle pt-2.5">
+            <div className="flex w-full flex-col gap-2 border-t-2 border-dashed border-border-subtle pt-2.5">
               <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface-muted">
                 COBA BINGKAI:
               </span>
               <div
                 role="group"
                 aria-label="Coba bingkai langsung di hero"
-                className="flex flex-wrap items-center gap-1.5"
+                className="grid w-full grid-cols-2 gap-1.5"
               >
                 {HERO_FRAME_SWATCHES.map((swatch) => {
                   const isActive = swatch.id === frameStyle;
@@ -293,7 +293,7 @@ export function HeroMiniBooth() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setFrameStyle(swatch.id)}
-                      className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 border-2 border-border-strong bg-surface-elevated px-2 py-1 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface"
+                      className="relative inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 border-2 border-border-strong bg-surface-elevated px-2 py-1.5 font-headline text-[10px] font-bold tracking-[0.04em] text-on-surface"
                     >
                       {isActive ? (
                         <motion.span
@@ -308,7 +308,7 @@ export function HeroMiniBooth() {
                         style={{ backgroundColor: swatch.swatchHex }}
                         className="relative z-10 h-3 w-3 shrink-0 border border-border-strong"
                       />
-                      <span className="relative z-10 hidden sm:inline">
+                      <span className="relative z-10 truncate">
                         {swatch.label}
                       </span>
                     </button>

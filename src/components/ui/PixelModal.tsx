@@ -12,6 +12,7 @@ export interface PixelModalProps {
   open: boolean;
   title: string;
   liveLed?: boolean;
+  hideCloseButton?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -24,11 +25,12 @@ export function PixelModal({
   open,
   title,
   liveLed = false,
+  hideCloseButton = false,
   onClose,
   children,
 }: PixelModalProps) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || hideCloseButton) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -38,7 +40,7 @@ export function PixelModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [open, hideCloseButton, onClose]);
 
   return (
     <AnimatePresence>
@@ -49,7 +51,7 @@ export function PixelModal({
           animate={{ opacity: 1, transition: { duration: 0.16 } }}
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/65 p-4"
-          onClick={onClose}
+          onClick={hideCloseButton ? undefined : onClose}
           role="presentation"
         >
           <motion.div
@@ -79,14 +81,21 @@ export function PixelModal({
               liveLed={liveLed}
               showCursor
               rightSlot={
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Tutup dialog"
-                  className="inline-flex h-7 min-w-[28px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated px-1.5 font-headline text-xs font-bold text-on-surface hover:bg-surface-tinted"
-                >
-                  ×
-                </button>
+                hideCloseButton ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3 w-3 border-2 border-border-strong bg-secondary"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Tutup dialog"
+                    className="inline-flex h-7 min-w-[28px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated px-1.5 font-headline text-xs font-bold text-on-surface hover:bg-surface-tinted"
+                  >
+                    ×
+                  </button>
+                )
               }
               bodyClassName="bg-surface-elevated p-5 sm:p-6"
             >

@@ -94,7 +94,7 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setPreviewMode(tab.id)}
-                  className="relative min-h-[38px] cursor-pointer px-3.5 py-1.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface"
+                  className="relative min-h-[44px] cursor-pointer px-3.5 py-1.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface"
                 >
                   {isActive ? (
                     <motion.span

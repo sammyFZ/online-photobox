@@ -278,19 +278,19 @@ export function CreateRoomClient() {
   const pageSliceKey = `${paginated.page}-${gridFilter}-${categoryFilter}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:py-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:py-5">
       {/* Page Heading + Animated Room Code / Solo Pill */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_OUT }}
-        className="flex flex-col items-start justify-between gap-4 border-b-2 border-dashed border-border-subtle pb-4 lg:flex-row lg:items-end"
+        className="flex flex-col items-start justify-between gap-3 border-b-2 border-dashed border-border-subtle pb-3 lg:flex-row lg:items-end"
       >
-        <div className="max-w-2xl space-y-1.5">
+        <div className="max-w-2xl space-y-1">
           <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
             SOLO &amp; DUO • PERSIAPAN SESI
           </span>
-          <h1 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+          <h1 className="font-headline text-[22px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[26px]">
             BUAT ROOM &amp; PILIH FRAME
           </h1>
           <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -302,34 +302,43 @@ export function CreateRoomClient() {
         <div className="w-full sm:w-auto">
           <AnimatePresence mode="wait">
             {storeMode === "duo" ? (
-              <motion.div
-                key="mode-pill-duo"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.15, ease: EASE_OUT }}
-                className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated py-1.5 pr-1.5 pl-4 shadow-pixel-sm sm:w-auto"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
-                    KODE ROOM:
-                  </span>
-                  <span
-                    className={`font-mono text-xs font-semibold tracking-[0.06em] ${
-                      roomCode ? "text-primary" : "text-on-surface-muted"
-                    }`}
-                  >
-                    {roomCode ? `#${roomCode}` : "OTOMATIS"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyRoomCode}
-                  className="btn-arcade min-h-[36px] bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
+              roomCode ? (
+                <motion.div
+                  key="mode-pill-duo-active"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.15, ease: EASE_OUT }}
+                  className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated py-1 pr-1 pl-4 shadow-pixel-sm sm:w-auto"
                 >
-                  SALIN
-                </button>
-              </motion.div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
+                      KODE ROOM:
+                    </span>
+                    <span className="font-mono text-xs font-semibold tracking-[0.06em] text-primary">
+                      #{roomCode}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyRoomCode}
+                    className="btn-arcade min-h-[44px] bg-secondary px-3.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
+                  >
+                    SALIN
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="mode-pill-duo-auto"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.15, ease: EASE_OUT }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center border-2 border-border-strong bg-surface-elevated px-3.5 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface-muted shadow-pixel-sm sm:w-auto"
+                >
+                  KODE ROOM: OTOMATIS SAAT MASUK
+                </motion.div>
+              )
             ) : (
               <motion.div
                 key="mode-pill-solo"
@@ -357,67 +366,13 @@ export function CreateRoomClient() {
 
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Kiri: Pratinjau Frame Interaktif + Sliding Mode Switcher + CTA */}
+        {/* Kiri: Sliding Mode Switcher + Pratinjau Frame Interaktif + CTA */}
         <motion.div
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.34, delay: 0.09, ease: EASE_OUT }}
-          className="flex flex-col gap-3.5 lg:col-span-5"
+          className="flex flex-col gap-3 lg:col-span-5"
         >
-          <PixelWindow
-            title="PRATINJAU_FRAME.EXE"
-            showCursor
-            rightSlot={
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPreviewMode((prev) =>
-                      prev === "photos" ? "placeholders" : "photos",
-                    )
-                  }
-                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
-                >
-                  {previewMode === "photos" ? "GRID" : "FOTO"}
-                </button>
-                <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
-                  {storeCols}×{storeRows}
-                </span>
-              </div>
-            }
-            bodyClassName="bg-pixel-checker flex min-h-[260px] items-center justify-center px-5 py-6"
-            footerSlot={
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
-                  TERPILIH:
-                </span>
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={selectedKey}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.14, ease: EASE_OUT }}
-                    className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface"
-                  >
-                    {storeCols}×{storeRows} • {selectedFrameMeta.name}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-            }
-          >
-            <StripPreview
-              gridCols={storeCols}
-              gridRows={storeRows}
-              frameStyle={storeFrame}
-              mode={previewMode}
-              footerLeft={selectedFrameMeta.name.toUpperCase()}
-              footerRight={`${storeCols * storeRows} POSE`}
-              animateChange
-              interactiveTilt
-            />
-          </PixelWindow>
-
           {/* Sliding Arcade Toggle Mode Duo / Solo */}
           <div
             role="group"
@@ -458,12 +413,65 @@ export function CreateRoomClient() {
             </button>
           </div>
 
+          <PixelWindow
+            title="PRATINJAU_FRAME.EXE"
+            showCursor
+            rightSlot={
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewMode((prev) =>
+                      prev === "photos" ? "placeholders" : "photos",
+                    )
+                  }
+                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
+                >
+                  {previewMode === "photos" ? "GRID" : "FOTO"}
+                </button>
+                <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                  {storeCols}×{storeRows}
+                </span>
+              </div>
+            }
+            bodyClassName="bg-pixel-checker flex min-h-[210px] items-center justify-center px-4 py-4"
+            footerSlot={
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
+                  TERPILIH:
+                </span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={selectedKey}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: EASE_OUT }}
+                    className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface"
+                  >
+                    {storeCols}×{storeRows} • {selectedFrameMeta.name}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            }
+          >
+            <StripPreview
+              gridCols={storeCols}
+              gridRows={storeRows}
+              frameStyle={storeFrame}
+              mode={previewMode}
+              footerLeft={selectedFrameMeta.name.toUpperCase()}
+              footerRight={`${storeCols * storeRows} POSE`}
+              animateChange
+              interactiveTilt
+            />
+          </PixelWindow>
+
           <PixelButton
             variant="primary"
             fullWidth
             loading={creatingRoom}
             onClick={handleEnterStudio}
-            className="py-3.5"
           >
             {creatingRoom
               ? "Membuat Room Duo..."
@@ -496,7 +504,7 @@ export function CreateRoomClient() {
               <button
                 type="button"
                 onClick={handleRandomizeCombination}
-                className="btn-arcade inline-flex min-h-[38px] items-center gap-1.5 bg-primary-container px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container shadow-pixel-sm"
+                className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-primary-container px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container shadow-pixel-sm"
               >
                 <Image
                   src="/icons/pixel/spark-star.svg"
@@ -632,7 +640,7 @@ export function CreateRoomClient() {
                     aria-current={isCurrent ? "page" : undefined}
                     aria-label={`Halaman ${num}`}
                     onClick={() => handleGoToPage(num)}
-                    className="relative inline-flex h-9 min-w-[36px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
+                    className="relative inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
                   >
                     {isCurrent ? (
                       <motion.span

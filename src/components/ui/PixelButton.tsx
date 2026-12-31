@@ -1,23 +1,30 @@
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
-export type PixelButtonVariant = "primary" | "secondary" | "accent" | "danger";
+export type PixelButtonVariant =
+  | "primary"
+  | "secondary"
+  | "accent"
+  | "danger"
+  | "ghost";
 export type PixelButtonSize = "md" | "sm";
 
 const VARIANT_CLASSES: Record<PixelButtonVariant, string> = {
   primary:
-    "bg-primary text-on-primary shadow-pixel-md hover:bg-primary-hover",
+    "btn-arcade bg-primary text-on-primary shadow-pixel-md hover:bg-primary-hover",
   secondary:
-    "bg-surface-elevated text-on-surface shadow-pixel-pink hover:bg-surface-tinted",
+    "btn-arcade bg-surface-elevated text-on-surface shadow-pixel-pink hover:bg-surface-tinted",
   accent:
-    "bg-secondary text-on-secondary shadow-pixel-md hover:bg-secondary/90",
+    "btn-arcade bg-secondary text-on-secondary shadow-pixel-md hover:bg-secondary/90",
   danger:
-    "bg-error text-on-error shadow-pixel-md hover:bg-error/90",
+    "btn-arcade bg-error text-on-error shadow-pixel-md hover:bg-error/90",
+  ghost:
+    "btn-arcade-ghost text-on-surface",
 };
 
 const SIZE_CLASSES: Record<PixelButtonSize, string> = {
-  md: "px-5 py-3 text-[14px] leading-[1.2] tracking-[0.04em]",
-  sm: "px-3.5 py-2 text-[12px] leading-[1.2] tracking-[0.05em]",
+  md: "min-h-11 px-4 py-3 text-sm leading-[1.2] tracking-[0.04em]",
+  sm: "min-h-11 px-3 py-2 text-xs leading-[1.2] tracking-[0.04em]",
 };
 
 interface SharedProps {
@@ -42,8 +49,9 @@ type AnchorProps = SharedProps &
 export type PixelButtonProps = ButtonProps | AnchorProps;
 
 /**
- * Tombol arcade 16-bit dengan bayangan pixel keras, target klik >= 44px,
- * dan transisi tekan taktil. Mendukung mode `<Link>` jika `href` diisi.
+ * Tombol arcade 16-bit dengan grid spasi 4/8pt, target klik >= 44px,
+ * varian `ghost` untuk aksi sekunder tenang, dan transisi bottom-out 4px.
+ * Mendukung mode `<Link>` jika `href` diisi.
  */
 export function PixelButton(props: PixelButtonProps) {
   const {
@@ -57,7 +65,7 @@ export function PixelButton(props: PixelButtonProps) {
   } = props;
 
   const classes = [
-    "btn-arcade inline-flex items-center justify-center gap-2 font-headline font-normal select-none",
+    "inline-flex items-center justify-center gap-2 font-headline font-normal select-none",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     fullWidth ? "w-full" : "",

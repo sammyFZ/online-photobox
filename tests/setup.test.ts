@@ -24,6 +24,29 @@ describe("DuoSnap scaffolding & design tokens", () => {
     expect(css).toContain(".shadow-pixel-lg");
     expect(css).toContain(".shadow-pixel-pink");
     expect(css).toContain(".btn-arcade");
+    expect(css).toContain(".btn-arcade-ghost");
+    expect(css).toContain(".type-display");
+    expect(css).toContain(".type-label");
+    expect(css).toContain(".type-mono");
     expect(css).toContain("prefers-reduced-motion");
+  });
+
+  it("normalizes all pixel SVG icons to a single 24x24 filled grid", () => {
+    const iconsDir = path.resolve(process.cwd(), "public/icons/pixel");
+    const files = fs
+      .readdirSync(iconsDir)
+      .filter((name) => name.endsWith(".svg"));
+
+    expect(files.length).toBeGreaterThanOrEqual(26);
+
+    for (const file of files) {
+      const svg = fs.readFileSync(path.join(iconsDir, file), "utf8");
+      expect(svg, `${file} must use viewBox="0 0 24 24"`).toContain(
+        'viewBox="0 0 24 24"',
+      );
+      expect(svg, `${file} must not use stroked wireframe paths`).not.toMatch(
+        /\bstroke=/,
+      );
+    }
   });
 });

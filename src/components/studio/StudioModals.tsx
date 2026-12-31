@@ -534,6 +534,7 @@ export function RenderProgressModal({
             : "MEMPROSES_HASIL.EXE"
       }
       liveLed={isActivelyProcessing}
+      hideCloseButton={!canDismiss}
       onClose={canDismiss ? onClose : () => {}}
     >
       {stage === "local_ready" && localExport ? (

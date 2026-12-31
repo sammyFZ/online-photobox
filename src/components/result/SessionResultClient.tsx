@@ -341,14 +341,27 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
       <Navbar variant="subpage" backLabel="← Beranda" backHref="/" />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-10 sm:px-6 sm:pt-4">
         {/* Stepper statis — tidak bersaing dengan animasi cetak foto */}
-        {!errorKind ? <BoothStepper activeStep={4} className="mb-5" /> : null}
+        {!errorKind ? <BoothStepper activeStep={4} className="mb-3" /> : null}
 
         {loading ? (
-          <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 py-6">
-            <div className="h-7 w-52 border-2 border-border-subtle bg-surface-tinted" />
-            <div className="h-[360px] w-[260px] border-2 border-border-strong bg-surface-elevated p-4 shadow-pixel-md" />
+          <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-6">
+            <div className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-3.5 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
+              <span
+                aria-hidden="true"
+                className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-tertiary"
+              />
+              <span>MEMUAT CETAKAN &amp; DUAL-GIF...</span>
+            </div>
+            <div className="flex h-[320px] w-[260px] flex-col items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated p-4 text-center shadow-pixel-md">
+              <span className="font-mono text-[11px] font-bold text-on-surface-muted">
+                DUOSNAP_PRINTER.EXE
+              </span>
+              <span className="font-mono text-[10px] text-on-surface-muted">
+                Mengambil media HD dari penyimpanan...
+              </span>
+            </div>
             <div className="h-14 w-full border-2 border-border-subtle bg-surface-tinted" />
           </div>
         ) : errorKind || !session ? (
@@ -358,7 +371,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
             onRetry={() => void loadSession()}
           />
         ) : (
-          <div className="flex flex-col items-center gap-5 sm:gap-6">
+          <div className="flex flex-col items-center gap-3.5 sm:gap-4">
             {/* 1. Decoration Header: Ringkas, Selebratif & Centered (Fade only) */}
             <motion.header
               initial={{ opacity: 0 }}

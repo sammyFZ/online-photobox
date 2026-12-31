@@ -1556,32 +1556,31 @@ export function SoloStudioClient() {
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
       <Navbar
         variant="subpage"
-        backLabel="← Ubah Frame"
-        backHref="/create?mode=solo"
+        hideBackLink
         hideFloatingIsland
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6 sm:pt-5">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2.5 pb-12 sm:px-6 sm:pt-4">
         {/* Bilah Header Studio: Mode Badge + Timer 05:00 + Aksi Keluar */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-[36px] items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm">
+        <div className="mb-2.5 flex flex-col gap-2 sm:mb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:gap-2 sm:px-3 sm:py-1 sm:text-xs">
               <Image
                 src="/icons/pixel/user-solo.svg"
                 alt=""
                 width={16}
                 height={16}
-                className="h-4 w-4 shrink-0"
+                className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
               />
               <span>MODE SOLO</span>
             </span>
 
-            <span className="inline-flex min-h-[36px] items-center border-2 border-border-strong bg-surface-elevated px-2.5 py-1 font-mono text-xs font-bold text-on-surface shadow-pixel-sm">
+            <span className="inline-flex min-h-[32px] items-center border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface shadow-pixel-sm sm:min-h-[36px] sm:px-2.5 sm:py-1 sm:text-xs">
               {gridCols}×{gridRows} • {frameMeta.name}
             </span>
 
             {isDemoCamera ? (
-              <span className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+              <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface sm:min-h-[36px] sm:px-2.5 sm:py-1">
                 <span
                   aria-hidden="true"
                   className="inline-block h-2 w-2 border border-border-strong bg-tertiary"
@@ -1591,12 +1590,12 @@ export function SoloStudioClient() {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
             <SessionTimer remainingSec={sessionRemainingSec} />
             <button
               type="button"
               onClick={handleRequestLeave}
-              className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-pink"
+              className="btn-arcade inline-flex min-h-[44px] shrink-0 items-center gap-1.5 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface shadow-pixel-pink sm:text-xs"
             >
               <span>← Keluar Studio</span>
             </button>
@@ -1604,7 +1603,7 @@ export function SoloStudioClient() {
         </div>
 
         {/* Indikator 4 Langkah Baku (transisi sliding layoutId 2 -> 3) */}
-        <BoothStepper activeStep={activeStep} className="mb-4" />
+        <BoothStepper activeStep={activeStep} className="mb-3 sm:mb-4" />
 
         {/* Area Kerja Dinamis: Transisi Halus Langkah 2 <-> Langkah 3 */}
         <AnimatePresence mode="wait" initial={false}>

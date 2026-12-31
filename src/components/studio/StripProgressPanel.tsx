@@ -6,7 +6,6 @@ import { getFrameSwatchStyle } from "@/lib/canvas/frame-catalog";
 import { getFrameStyleById, type FrameStyleId } from "@/lib/canvas/frame-styles";
 import type { GridCols, GridRows } from "@/lib/canvas/grid-layout";
 import { SPRING_PLAYFUL } from "@/lib/motion/presets";
-import { PixelButton } from "@/components/ui/PixelButton";
 import { PixelWindow } from "@/components/ui/PixelWindow";
 
 export interface StripProgressPanelProps {
@@ -21,7 +20,7 @@ export interface StripProgressPanelProps {
   isCapturing: boolean;
   modeLabel?: string;
   onRetakeLastPose: () => void;
-  onContinueToBackground: () => void;
+  onContinueToBackground?: () => void;
 }
 
 /**
@@ -39,7 +38,6 @@ export function StripProgressPanel({
   isCapturing,
   modeLabel = "DUOSNAP SOLO",
   onRetakeLastPose,
-  onContinueToBackground,
 }: StripProgressPanelProps) {
   const prefersReducedMotion = useReducedMotion();
   const frameMeta = getFrameStyleById(frameStyle);
@@ -212,36 +210,40 @@ export function StripProgressPanel({
           </div>
         </div>
 
-        {/* Tombol Lanjut cepat jika semua pose sudah terambil */}
+        {/* Status Selesai (tanpa tombol CTA kembar — tombol utama ada di bawah kamera) */}
         {allCaptured ? (
           <div className="space-y-2">
-            <PixelButton
-              variant="primary"
-              fullWidth
-              disabled={isCapturing}
-              onClick={onContinueToBackground}
-            >
-              Lanjut Atur Background →
-            </PixelButton>
-            {retakeablePoseIndex !== null && !isCapturing ? (
-              <p className="text-center font-mono text-[11px] text-on-surface-muted">
-                Masih bisa ulangi <strong>Pose #{retakeablePoseIndex + 1}</strong>{" "}
-                sebelum lanjut atur background.
-              </p>
-            ) : null}
+            <div className="border-2 border-border-strong bg-tertiary-container px-3 py-2.5 text-center font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm">
+              ✓ SEMUA {totalPoses} POSE LENGKAP!
+            </div>
+            <p className="text-center font-mono text-[11px] text-on-surface-muted">
+              {retakeablePoseIndex !== null && !isCapturing ? (
+                <>
+                  Masih bisa ulangi <strong>Pose #{retakeablePoseIndex + 1}</strong>,
+                  atau klik{" "}
+                  <strong className="text-on-surface">
+                    Lanjut Atur Background →
+                  </strong>{" "}
+                  di bawah kamera.
+                </>
+              ) : (
+                <>
+                  Klik{" "}
+                  <strong className="text-on-surface">
+                    Lanjut Atur Background →
+                  </strong>{" "}
+                  di bawah kamera.
+                </>
+              )}
+            </p>
           </div>
         ) : retakeablePoseIndex !== null ? (
           <p className="text-center font-mono text-[11px] text-on-surface-muted">
             Pose #{retakeablePoseIndex + 1} bisa diulang. Klik{" "}
-            <strong>Lanjut Pose</strong> untuk mengunci & lanjut ke frame
+            <strong>Lanjut Pose</strong> untuk mengunci &amp; lanjut ke frame
             berikutnya.
           </p>
-        ) : (
-          <p className="text-center font-mono text-[11px] text-on-surface-muted">
-            Setiap klik tombol foto merekam 1 pose (jeda 5 detik + klip Dual-GIF
-            10fps).
-          </p>
-        )}
+        ) : null}
       </div>
     </PixelWindow>
   );
