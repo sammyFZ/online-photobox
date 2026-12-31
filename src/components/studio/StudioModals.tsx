@@ -58,7 +58,7 @@ export function CameraPermissionModal({
           </div>
           <div className="space-y-1">
             <span
-              className={`inline-block border-2 px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] ${
+              className={`inline-block border-2 px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] ${
                 isDenied
                   ? "border-error bg-error-container text-error"
                   : "border-border-strong bg-tertiary-container text-on-surface"
@@ -79,8 +79,8 @@ export function CameraPermissionModal({
         </div>
 
         {isRequesting ? (
-          <div className="border-2 border-border-strong bg-secondary px-3.5 py-3 text-xs leading-relaxed text-on-secondary shadow-pixel-sm">
-            <p className="font-headline text-[11px] font-bold tracking-[0.05em]">
+          <div className="border-2 border-border-strong bg-secondary px-4 py-3 text-xs leading-relaxed text-on-secondary shadow-pixel-sm">
+            <p className="font-headline text-xs font-bold tracking-[0.05em]">
               KLIK &ldquo;ALLOW / IZINKAN&rdquo; DI POP-UP BROWSER
             </p>
             <p className="mt-1">
@@ -96,9 +96,9 @@ export function CameraPermissionModal({
                 "DuoSnap membutuhkan akses kamera browser agar kamu bisa mengambil foto strip & Dual-GIF langsung dari perangkat ini."}
             </p>
 
-            <ol className="space-y-2 border-2 border-border-strong bg-surface p-3.5 text-xs leading-relaxed text-on-surface">
+            <ol className="space-y-2 border-2 border-border-strong bg-surface p-4 text-xs leading-relaxed text-on-surface">
               <li className="flex items-start gap-2">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-border-strong bg-secondary font-mono text-[11px] font-bold">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-border-strong bg-secondary font-mono text-xs font-bold">
                   1
                 </span>
                 <span>
@@ -107,7 +107,7 @@ export function CameraPermissionModal({
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-border-strong bg-secondary font-mono text-[11px] font-bold">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-border-strong bg-secondary font-mono text-xs font-bold">
                   2
                 </span>
                 <span>
@@ -119,7 +119,7 @@ export function CameraPermissionModal({
             </ol>
           </>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <p className="text-sm leading-relaxed text-on-surface-muted">
               Kamera hanya diproses langsung di perangkatmu untuk jepretan strip
               dan AI hapus latar — tidak pernah direkam sebelum kamu menekan
@@ -141,7 +141,7 @@ export function CameraPermissionModal({
           </div>
         )}
 
-        <div className="flex flex-col gap-2.5 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <PixelButton
             variant="primary"
             fullWidth
@@ -164,7 +164,7 @@ export function CameraPermissionModal({
           </PixelButton>
         </div>
 
-        <p className="text-center font-mono text-[11px] text-on-surface-muted">
+        <p className="text-center font-mono text-xs text-on-surface-muted">
           Tidak punya webcam saat ini? <strong>Mode Demo Kamera</strong>{" "}
           memungkinkan kamu mencoba penuh alur foto, latar AI, hingga ekspor
           Dual-GIF.
@@ -209,7 +209,7 @@ export function ExitConfirmModal({
             />
           </div>
           <div className="space-y-1">
-            <span className="inline-block border-2 border-error bg-error-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-error">
+            <span className="inline-block border-2 border-error bg-error-container px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-error">
               POSE BELUM DISIMPAN
             </span>
             <h2 className="font-headline text-base leading-snug font-bold text-on-surface sm:text-lg">
@@ -225,7 +225,7 @@ export function ExitConfirmModal({
           seluruh jepretan dan klip GIF yang belum disimpan akan dihapus otomatis.
         </p>
 
-        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <PixelButton variant="secondary" onClick={onCancel}>
             Batal, Lanjut Sesi
           </PixelButton>
@@ -286,7 +286,7 @@ export function BgRemovalProgressModal({
         {/* Header Cut-Scene */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <span className="inline-block border-2 border-border-strong bg-secondary px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary">
+            <span className="inline-block border-2 border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
               {allDone ? "SELESAI • CUTOUT SIAP" : "AI HD • ISNET FP16"}
             </span>
             <h2 className="font-headline text-base leading-snug font-bold text-on-surface sm:text-lg">
@@ -295,14 +295,14 @@ export function BgRemovalProgressModal({
                 : "MEMINDAI & MEMBERSIHKAN LATAR"}
             </h2>
           </div>
-          <span className="shrink-0 border-2 border-border-strong bg-secondary px-2.5 py-1 font-mono text-sm font-bold text-on-secondary tabular-nums shadow-pixel-sm">
+          <span className="shrink-0 border-2 border-border-strong bg-secondary px-3 py-1 font-mono text-sm font-bold text-on-secondary tabular-nums shadow-pixel-sm">
             {Math.round(clampedPercent)}%
           </span>
         </div>
 
         {/* Mini Grid Scanner Stage: foto user live berubah menjadi cutout bersih */}
         <div
-          className="mx-auto w-full max-w-[320px] border-2 border-border-strong bg-surface p-2.5 shadow-pixel-sm"
+          className="mx-auto w-full max-w-[320px] border-2 border-border-strong bg-surface p-3 shadow-pixel-sm"
           style={{
             backgroundImage:
               "linear-gradient(45deg, #FFE4EE 25%, transparent 25%), linear-gradient(-45deg, #FFE4EE 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #FFE4EE 75%), linear-gradient(-45deg, transparent 75%, #FFE4EE 75%)",
@@ -382,7 +382,7 @@ export function BgRemovalProgressModal({
 
                   {/* Badge Status Sudut */}
                   <span
-                    className={`absolute bottom-1 left-1 z-20 border border-border-strong px-1.5 py-0.5 font-headline text-[9px] font-bold tracking-[0.05em] ${
+                    className={`absolute bottom-1 left-1 z-20 border border-border-strong px-2 py-1 font-headline text-xs font-bold tracking-[0.05em] ${
                       isCleaned
                         ? "bg-tertiary-container text-on-surface"
                         : isScanning
@@ -405,10 +405,10 @@ export function BgRemovalProgressModal({
         {/* Status Text + Segmented Pixel Progress Bar */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-headline text-[11px] font-bold tracking-[0.04em] text-on-surface">
+            <span className="font-headline text-xs font-bold tracking-[0.04em] text-on-surface">
               {statusText}
             </span>
-            <span className="shrink-0 font-mono text-[11px] text-on-surface-muted">
+            <span className="shrink-0 font-mono text-xs text-on-surface-muted">
               {cleanedPoseIndices.length}/{totalPoses} selesai
             </span>
           </div>
@@ -419,7 +419,7 @@ export function BgRemovalProgressModal({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Progres penghapusan latar AI HD"
-            className="grid grid-cols-12 gap-1 border-2 border-border-strong bg-surface p-1.5 shadow-pixel-sm"
+            className="grid grid-cols-12 gap-1 border-2 border-border-strong bg-surface p-2 shadow-pixel-sm"
           >
             {Array.from({ length: segments }, (_, index) => {
               const filled = index < filledSegments;
@@ -442,8 +442,8 @@ export function BgRemovalProgressModal({
         </div>
 
         {/* Footer + Tombol Lewati Instan */}
-        <div className="flex flex-col gap-2.5 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] leading-relaxed text-on-surface-muted">
+        <div className="flex flex-col gap-3 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-on-surface-muted">
             Diproses di Web Worker agar layar tetap lancar & aman di perangkatmu.
           </p>
           {!allDone ? (
@@ -539,8 +539,8 @@ export function RenderProgressModal({
     >
       {stage === "local_ready" && localExport ? (
         <div className="space-y-4">
-          <div className="border-2 border-border-strong bg-tertiary-container px-3.5 py-2.5 text-xs leading-relaxed text-on-surface">
-            <p className="font-headline text-[11px] font-bold tracking-[0.06em]">
+          <div className="border-2 border-border-strong bg-tertiary-container px-4 py-3 text-xs leading-relaxed text-on-surface">
+            <p className="font-headline text-xs font-bold tracking-[0.06em]">
               RENDER STRIP PNG & DUAL-GIF BERHASIL 100%!
             </p>
             <p className="mt-1 text-on-surface-muted">
@@ -550,48 +550,48 @@ export function RenderProgressModal({
 
           {/* Pratinjau 3 hasil nyata (Strip PNG, Highlight GIF, Live-Strip GIF) */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="border-2 border-border-strong bg-surface p-1.5 text-center">
+            <div className="border-2 border-border-strong bg-surface p-2 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={localExport.stripUrl}
                 alt="Pratinjau Strip PNG"
                 className="mx-auto h-28 w-full object-contain bg-surface-tinted"
               />
-              <p className="mt-1.5 font-headline text-[10px] font-bold text-on-surface">
+              <p className="mt-2 font-headline text-xs font-bold text-on-surface">
                 STRIP PNG
               </p>
-              <p className="font-mono text-[10px] text-on-surface-muted">
+              <p className="font-mono text-xs text-on-surface-muted">
                 {formatKb(localExport.stripBytes)}
               </p>
             </div>
 
-            <div className="border-2 border-border-strong bg-surface p-1.5 text-center">
+            <div className="border-2 border-border-strong bg-surface p-2 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={localExport.highlightGifUrl}
                 alt="Pratinjau Highlight GIF"
                 className="mx-auto h-28 w-full object-contain bg-surface-tinted"
               />
-              <p className="mt-1.5 font-headline text-[10px] font-bold text-on-surface">
+              <p className="mt-2 font-headline text-xs font-bold text-on-surface">
                 HIGHLIGHT GIF
               </p>
-              <p className="font-mono text-[10px] text-on-surface-muted">
+              <p className="font-mono text-xs text-on-surface-muted">
                 {(localExport.highlightDurationMs / 1000).toFixed(1)}s •{" "}
                 {formatKb(localExport.highlightBytes)}
               </p>
             </div>
 
-            <div className="border-2 border-border-strong bg-surface p-1.5 text-center">
+            <div className="border-2 border-border-strong bg-surface p-2 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={localExport.liveStripGifUrl}
                 alt="Pratinjau Live-Strip GIF"
                 className="mx-auto h-28 w-full object-contain bg-surface-tinted"
               />
-              <p className="mt-1.5 font-headline text-[10px] font-bold text-on-surface">
+              <p className="mt-2 font-headline text-xs font-bold text-on-surface">
                 LIVE-STRIP GIF
               </p>
-              <p className="font-mono text-[10px] text-on-surface-muted">
+              <p className="font-mono text-xs text-on-surface-muted">
                 {(localExport.liveStripDurationMs / 1000).toFixed(1)}s •{" "}
                 {formatKb(localExport.liveStripBytes)}
               </p>
@@ -602,7 +602,7 @@ export function RenderProgressModal({
             <a
               href={localExport.stripUrl}
               download="duosnap-strip.png"
-              className="btn-arcade inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-primary px-3 py-2 font-headline text-[11px] font-bold text-on-primary shadow-pixel-sm"
+              className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-3 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-sm"
             >
               <Image
                 src="/icons/pixel/download.svg"
@@ -616,7 +616,7 @@ export function RenderProgressModal({
             <a
               href={localExport.highlightGifUrl}
               download="duosnap-highlight.gif"
-              className="btn-arcade inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-secondary px-3 py-2 font-headline text-[11px] font-bold text-on-secondary shadow-pixel-sm"
+              className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-secondary px-3 py-2 font-headline text-xs font-bold text-on-secondary shadow-pixel-sm"
             >
               <Image
                 src="/icons/pixel/gif-play.svg"
@@ -630,7 +630,7 @@ export function RenderProgressModal({
             <a
               href={localExport.liveStripGifUrl}
               download="duosnap-live-strip.gif"
-              className="btn-arcade inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold text-on-surface shadow-pixel-pink"
+              className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold text-on-surface shadow-pixel-pink"
             >
               <Image
                 src="/icons/pixel/gif-play.svg"
@@ -690,7 +690,7 @@ export function RenderProgressModal({
             <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
               {stageLabel}
             </span>
-            <span className="border-2 border-border-strong bg-secondary px-2 py-0.5 font-mono text-xs font-bold text-on-secondary tabular-nums">
+            <span className="border-2 border-border-strong bg-secondary px-2 py-1 font-mono text-xs font-bold text-on-secondary tabular-nums">
               {Math.round(percent)}%
             </span>
           </div>
@@ -702,7 +702,7 @@ export function RenderProgressModal({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Progres pemrosesan strip dan Dual-GIF"
-            className="grid grid-cols-12 gap-1 border-2 border-border-strong bg-surface p-1.5 shadow-pixel-sm"
+            className="grid grid-cols-12 gap-1 border-2 border-border-strong bg-surface p-2 shadow-pixel-sm"
           >
             {Array.from({ length: segments }, (_, index) => {
               const filled = index < filledSegments;
@@ -724,7 +724,7 @@ export function RenderProgressModal({
           </div>
 
           {/* Checklist 3 tahap render */}
-          <ul className="space-y-1.5 font-mono text-xs text-on-surface-muted">
+          <ul className="space-y-2 font-mono text-xs text-on-surface-muted">
             <li
               className={
                 percent >= 25 ? "font-bold text-on-surface" : ""

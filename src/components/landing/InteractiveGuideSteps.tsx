@@ -114,7 +114,7 @@ export function InteractiveGuideSteps() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`relative flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-[20px] text-on-surface shadow-pixel-sm ${step.badgeBg}`}
+                    className={`relative flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-xl text-on-surface shadow-pixel-sm ${step.badgeBg}`}
                   >
                     {step.num}
                   </span>
@@ -123,7 +123,7 @@ export function InteractiveGuideSteps() {
                     <motion.span
                       layoutId="guide-step-active-pill"
                       transition={SPRING_SNAPPY}
-                      className="border-2 border-border-strong bg-secondary px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary"
+                      className="border-2 border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
                     >
                       DIPILIH
                     </motion.span>
@@ -134,19 +134,19 @@ export function InteractiveGuideSteps() {
                   )}
                 </div>
 
-                <h3 className="font-headline text-[18px] leading-[1.25] text-on-surface">
+                <h3 className="font-headline text-lg leading-[1.25] text-on-surface">
                   {step.title}
                 </h3>
 
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {step.bullets.map((bullet, bulletIdx) => (
                     <li
                       key={bulletIdx}
-                      className="flex items-start gap-1.5 text-sm leading-relaxed font-medium text-on-surface-muted"
+                      className="flex items-start gap-2 text-sm leading-relaxed font-medium text-on-surface-muted"
                     >
                       <span
                         aria-hidden="true"
-                        className="pt-0.5 font-headline text-xs font-bold text-primary"
+                        className="pt-1 font-headline text-xs font-bold text-primary"
                       >
                         ›
                       </span>
@@ -172,7 +172,7 @@ export function InteractiveGuideSteps() {
               transition={{ duration: 0.16, ease: EASE_OUT }}
               className="text-sm font-medium text-on-surface"
             >
-              <span className="mr-2 inline-block border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-secondary">
+              <span className="mr-2 inline-block border border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                 STEP {activeStep.num}
               </span>
               {activeStep.tip}

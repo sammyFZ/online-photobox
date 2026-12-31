@@ -126,10 +126,10 @@ export function TemplatesCatalogClient() {
         className="flex flex-col items-start justify-between gap-6 border-b-2 border-dashed border-border-subtle pb-6 md:flex-row md:items-end"
       >
         <div className="max-w-2xl space-y-2">
-          <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+          <span className="inline-block border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
             KOLEKSI TERSEDIA • PHOTOBOOTH DUOSNAP
           </span>
-          <h1 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+          <h1 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
             KATALOG STRIP &amp; TEMPLATE
           </h1>
           <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -137,7 +137,7 @@ export function TemplatesCatalogClient() {
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
             KATEGORI:
           </span>
@@ -161,10 +161,10 @@ export function TemplatesCatalogClient() {
           className="lg:col-span-5"
         >
           <PixelWindow
-            title="PRATINJAU_KATALOG.EXE"
-            showCursor
+            title="PRATINJAU_KATALOG"
+            chrome="panel"
             rightSlot={
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -172,18 +172,18 @@ export function TemplatesCatalogClient() {
                       prev === "photos" ? "placeholders" : "photos",
                     )
                   }
-                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
+                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
                 >
                   {previewMode === "photos" ? "GRID" : "FOTO"}
                 </button>
-                <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                <span className="border border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                   {selectedGrid.cols}×{selectedGrid.rows}
                 </span>
               </div>
             }
             bodyClassName="bg-pixel-checker flex min-h-[300px] items-center justify-center px-6 py-8"
             footerSlot={
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={`${selectedGrid.id}-${gifSeconds}`}
@@ -202,7 +202,7 @@ export function TemplatesCatalogClient() {
                 <button
                   type="button"
                   onClick={handleRandomize}
-                  className="inline-flex cursor-pointer items-center gap-1 border border-border-strong bg-primary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-primary-container hover:bg-secondary"
+                  className="inline-flex cursor-pointer items-center gap-1 border border-border-strong bg-primary-container px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container hover:bg-secondary"
                 >
                   <Image
                     src="/icons/pixel/spark-star.svg"
@@ -236,7 +236,7 @@ export function TemplatesCatalogClient() {
           className="flex flex-col gap-4 lg:col-span-7"
         >
           <div className="space-y-1">
-            <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+            <h2 className="font-headline text-lg leading-[1.25] text-on-surface sm:text-xl">
               1. UKURAN STRIP YANG TERSEDIA (1×1 — 2×3)
             </h2>
             <p className="text-sm font-medium text-on-surface-muted">
@@ -247,7 +247,7 @@ export function TemplatesCatalogClient() {
           <div
             role="group"
             aria-label="Daftar ukuran grid tersedia"
-            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           >
             {GRID_PRESETS.map((preset) => {
               const isSelected = preset.id === selectedGrid.id;
@@ -257,7 +257,7 @@ export function TemplatesCatalogClient() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedGrid(preset)}
-                  className={`btn-arcade pixel-card-lift relative flex min-h-[68px] w-full items-center justify-between gap-3 bg-surface-elevated px-4 py-2.5 text-left ${
+                  className={`btn-arcade pixel-card-lift relative flex min-h-[68px] w-full items-center justify-between gap-3 bg-surface-elevated px-4 py-3 text-left ${
                     isSelected ? "shadow-pixel-sm" : ""
                   }`}
                 >
@@ -270,18 +270,18 @@ export function TemplatesCatalogClient() {
                     />
                   ) : null}
                   <div className="relative z-10 min-w-0 flex-1">
-                    <p className="font-headline text-[20px] leading-[1.2] text-on-surface">
+                    <p className="font-headline text-xl leading-[1.2] text-on-surface">
                       {preset.cols}×{preset.rows}
                     </p>
                     <p
-                      className={`mt-0.5 text-xs leading-snug font-medium ${
+                      className={`mt-1 text-xs leading-snug font-medium ${
                         isSelected ? "text-on-surface" : "text-on-surface-muted"
                       }`}
                     >
                       {GRID_DESCRIPTIONS[preset.id]}
                     </p>
                   </div>
-                  <span className="relative z-10 shrink-0 border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+                  <span className="relative z-10 shrink-0 border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                     {preset.poseCount} POSE
                   </span>
                 </button>
@@ -298,7 +298,7 @@ export function TemplatesCatalogClient() {
       >
         <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
           <div className="space-y-1">
-            <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+            <h2 className="font-headline text-lg leading-[1.25] text-on-surface sm:text-xl">
               2. KOLEKSI TEMPLATE BINGKAI
             </h2>
             <p className="text-sm font-medium text-on-surface-muted">
@@ -325,7 +325,7 @@ export function TemplatesCatalogClient() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={TRANSITION_UI}
-                  className={`btn-arcade pixel-card-lift group relative flex flex-col items-stretch justify-between gap-2.5 bg-surface-elevated p-2.5 text-left ${
+                  className={`btn-arcade pixel-card-lift group relative flex flex-col items-stretch justify-between gap-3 bg-surface-elevated p-3 text-left ${
                     isSelected ? "shadow-pixel-md" : ""
                   }`}
                 >
@@ -347,7 +347,7 @@ export function TemplatesCatalogClient() {
                   />
 
                   <div className="relative z-10 flex flex-col gap-1">
-                    <span className="font-headline text-[11px] leading-snug font-bold tracking-[0.04em] text-on-surface">
+                    <span className="font-headline text-xs leading-snug font-bold tracking-[0.04em] text-on-surface">
                       {frame.name}
                     </span>
                     <div className="flex items-center justify-between gap-1">
@@ -363,12 +363,12 @@ export function TemplatesCatalogClient() {
                           initial={{ scale: 0.9, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           transition={SPRING_PLAYFUL}
-                          className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary"
+                          className="border border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
                         >
                           ✓ AKTIF
                         </motion.span>
                       ) : (
-                        <span className="font-headline text-[10px] font-bold text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                        <span className="font-headline text-xs font-bold text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                           COBA →
                         </span>
                       )}
@@ -385,7 +385,7 @@ export function TemplatesCatalogClient() {
       <PixelReveal variant="slide-right">
         <section className="flex flex-col items-start justify-between gap-4 border-2 border-border-strong bg-surface-elevated p-6 shadow-pixel-md sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+            <h2 className="font-headline text-lg leading-[1.25] text-on-surface sm:text-xl">
               SUDAH NEMU STRIP FAVORITMU?
             </h2>
             <p className="text-sm font-medium text-on-surface-muted">

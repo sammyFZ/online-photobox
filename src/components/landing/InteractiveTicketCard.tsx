@@ -37,8 +37,8 @@ export function InteractiveTicketCard() {
         />
       </div>
 
-      <div className="space-y-2.5 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-border-subtle pb-1.5">
+      <div className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-border-subtle pb-2">
           <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
             MODE
           </span>
@@ -47,7 +47,7 @@ export function InteractiveTicketCard() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-border-subtle pb-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-border-subtle pb-2">
           <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
             AKSES
           </span>
@@ -65,7 +65,7 @@ export function InteractiveTicketCard() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-border-strong pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-border-strong pt-3">
           <span className="font-mono text-xs font-semibold tracking-[0.06em] text-on-surface-muted">
             #DUO-2026-SNAP
           </span>
@@ -75,7 +75,7 @@ export function InteractiveTicketCard() {
             onClick={handleClaimTicket}
             animate={stamped ? { scale: [1, 1.08, 0.98, 1] } : undefined}
             transition={SPRING_PLAYFUL}
-            className={`btn-arcade inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] shadow-pixel-sm ${
+            className={`btn-arcade inline-flex min-h-11 items-center gap-2 px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] shadow-pixel-sm ${
               stamped
                 ? "bg-secondary text-on-secondary"
                 : "bg-tertiary-container text-on-surface"

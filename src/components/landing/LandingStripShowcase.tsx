@@ -79,7 +79,7 @@ export function LandingStripShowcase() {
           <div
             role="group"
             aria-label="Mode tampilan pratinjau"
-            className="inline-grid grid-cols-2 border-2 border-border-strong bg-surface-elevated p-0.5 shadow-pixel-sm"
+            className="inline-grid grid-cols-2 border-2 border-border-strong bg-surface-elevated p-1 shadow-pixel-sm"
           >
             {(
               [
@@ -94,7 +94,7 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setPreviewMode(tab.id)}
-                  className="relative min-h-[44px] cursor-pointer px-3.5 py-1.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface"
+                  className="relative min-h-11 cursor-pointer px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface"
                 >
                   {isActive ? (
                     <motion.span
@@ -128,7 +128,7 @@ export function LandingStripShowcase() {
       {/* Kanan: Kontrol Pilihan Grid & Gaya Bingkai */}
       <div className="flex flex-col gap-6 lg:col-span-7">
         <div className="space-y-1">
-          <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+          <h2 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
             PILIHAN STRIP &amp; TEMPLATE
           </h2>
           <p className="max-w-xl text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -154,7 +154,7 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setSelectedGrid(preset)}
-                  className={`btn-arcade relative min-h-[44px] bg-surface-elevated px-4 py-2 font-headline text-xs tracking-[0.05em] text-on-surface ${
+                  className={`btn-arcade relative min-h-11 bg-surface-elevated px-4 py-2 font-headline text-xs tracking-[0.05em] text-on-surface ${
                     isActive ? "font-bold shadow-pixel-sm" : ""
                   }`}
                 >
@@ -183,7 +183,7 @@ export function LandingStripShowcase() {
           <div
             role="group"
             aria-label="Pilih gaya bingkai foto"
-            className="flex flex-wrap gap-2.5"
+            className="flex flex-wrap gap-3"
           >
             {LANDING_FRAME_OPTIONS.map((option) => {
               const isActive = option.id === selectedFrame;
@@ -193,7 +193,7 @@ export function LandingStripShowcase() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setSelectedFrame(option.id)}
-                  className={`btn-arcade relative inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-4 py-2.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
+                  className={`btn-arcade relative inline-flex min-h-11 items-center gap-2 bg-surface-elevated px-4 py-3 font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
                     isActive ? "shadow-pixel-sm" : ""
                   }`}
                 >
@@ -246,7 +246,7 @@ export function LandingStripShowcase() {
 
             <Link
               href="/templates"
-              className="inline-flex min-h-[44px] items-center px-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface underline decoration-2 underline-offset-4 hover:text-primary"
+              className="inline-flex min-h-11 items-center px-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface underline decoration-2 underline-offset-4 hover:text-primary"
             >
               Lihat Semua 6 Template
             </Link>

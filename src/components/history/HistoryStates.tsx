@@ -33,7 +33,7 @@ export function HistoryEmptyState({
         showCursor
         bodyClassName="bg-surface-elevated p-6 sm:p-8"
       >
-        <div className="flex flex-col items-center gap-5 text-center">
+        <div className="flex flex-col items-center gap-6 text-center">
           <motion.div
             initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -49,8 +49,8 @@ export function HistoryEmptyState({
             />
           </motion.div>
 
-          <div className="space-y-1.5">
-            <h2 className="font-headline text-[22px] leading-[1.2] font-bold text-on-surface">
+          <div className="space-y-2">
+            <h2 className="font-headline text-2xl leading-[1.2] font-bold text-on-surface">
               {isFiltered
                 ? `BELUM ADA STRIP ${modeLabel.toUpperCase()}`
                 : "BELUM ADA STRIP"}
@@ -93,7 +93,7 @@ export function HistorySkeletonGrid() {
           key={idx}
           className="border-2 border-border-strong bg-surface-elevated shadow-pixel-md"
         >
-          <div className="flex items-center justify-between border-b-2 border-border-strong bg-surface-chrome px-4 py-2.5">
+          <div className="flex items-center justify-between border-b-2 border-border-strong bg-surface-chrome px-4 py-3">
             <span className="h-3.5 w-28 bg-surface-elevated/80" />
             <span className="h-5 w-20 border border-border-strong bg-surface-elevated" />
           </div>
@@ -101,7 +101,7 @@ export function HistorySkeletonGrid() {
             <div className="h-[208px] w-[208px] border-2 border-border-subtle bg-surface-elevated" />
           </div>
           <div className="space-y-3 border-t-2 border-border-strong p-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="h-5 w-44 bg-surface-tinted" />
               <div className="h-3.5 w-56 bg-surface" />
             </div>

@@ -49,4 +49,50 @@ describe("DuoSnap scaffolding & design tokens", () => {
       );
     }
   });
+
+  it("enforces the 12px font floor and strict 4/8pt spacing scale across UI files", () => {
+    const collectTsxFiles = (dir: string): string[] => {
+      if (!fs.existsSync(dir)) return [];
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const results: string[] = [];
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (
+            fullPath.includes(`${path.sep}app${path.sep}api`) ||
+            fullPath.includes(`${path.sep}app${path.sep}auth`) ||
+            fullPath.includes(`${path.sep}app${path.sep}r`)
+          ) {
+            continue;
+          }
+          results.push(...collectTsxFiles(fullPath));
+        } else if (entry.name.endsWith(".tsx")) {
+          results.push(fullPath);
+        }
+      }
+      return results;
+    };
+
+    const uiFiles = [
+      ...collectTsxFiles(path.resolve(process.cwd(), "src/app")),
+      ...collectTsxFiles(path.resolve(process.cwd(), "src/components")),
+    ];
+
+    const sub12Regex = /\btext-\[(?:8|9|10|11)px\]/g;
+    const offScaleSpacingRegex =
+      /(?<![\w-])(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|gap|gap-x|gap-y|space-y|space-x)-(?:0\.5|1\.5|2\.5|3\.5|5|7|9|11|14)\b/g;
+
+    for (const file of uiFiles) {
+      const content = fs.readFileSync(file, "utf8");
+      const rel = path.relative(process.cwd(), file);
+      expect(
+        content.match(sub12Regex) ?? [],
+        `${rel} contains sub-12px typography`,
+      ).toEqual([]);
+      expect(
+        content.match(offScaleSpacingRegex) ?? [],
+        `${rel} contains off-scale spacing`,
+      ).toEqual([]);
+    }
+  });
 });

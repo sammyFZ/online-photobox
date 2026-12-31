@@ -172,7 +172,7 @@ export function ResultPhotoDeck({
     >
       {/* Printer Dispenser Bezel (Anchor statis — kartu cetak keluar dari celah ini) */}
       <div className="mx-auto w-full max-w-md px-2">
-        <div className="border-2 border-border-strong bg-primary-container px-3.5 py-2 shadow-pixel-sm">
+        <div className="border-2 border-border-strong bg-primary-container px-4 py-2 shadow-pixel-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Image
@@ -183,11 +183,11 @@ export function ResultPhotoDeck({
                 aria-hidden="true"
                 className="h-4 w-4 shrink-0"
               />
-              <span className="font-headline text-[10px] font-bold tracking-[0.08em] text-on-surface sm:text-[11px]">
+              <span className="font-headline text-xs font-bold tracking-[0.08em] text-on-surface sm:text-xs">
                 DUOSNAP_PRINTER.EXE
               </span>
             </div>
-            <span className="border-2 border-border-strong bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-bold text-on-secondary">
+            <span className="border-2 border-border-strong bg-secondary px-2 py-1 font-mono text-xs font-bold text-on-secondary">
               {gridLabel}
             </span>
           </div>
@@ -205,7 +205,7 @@ export function ResultPhotoDeck({
         onKeyDown={handleKeyDown}
         aria-roledescription="carousel"
         aria-label="Tumpukan 3 format hasil foto. Gunakan tombol panah kiri atau kanan untuk berpindah."
-        className="relative -mt-1 flex min-h-[385px] w-full items-center justify-center overflow-x-clip pt-5 pb-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[455px] sm:pt-6"
+        className="relative -mt-1 flex min-h-[385px] w-full items-center justify-center overflow-x-clip pt-6 pb-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[455px] sm:pt-6"
         style={{ perspective: 1100 }}
       >
         {/* Alas dot-matrix sakura halus sebagai panggung fisik */}
@@ -315,14 +315,14 @@ export function ResultPhotoDeck({
               >
                 {/* Header Label Kartu Cetak */}
                 <div
-                  className={`flex items-center justify-between gap-2 border-b-2 border-border-strong px-2.5 py-1.5 ${
+                  className={`flex items-center justify-between gap-2 border-b-2 border-border-strong px-3 py-2 ${
                     isFront ? "bg-secondary" : "bg-surface-tinted"
                   }`}
                 >
-                  <span className="truncate font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+                  <span className="truncate font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                     {item.label}
                   </span>
-                  <span className="shrink-0 border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-mono text-[9px] font-bold text-on-surface">
+                  <span className="shrink-0 border border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-bold text-on-surface">
                     {item.badge}
                   </span>
                 </div>
@@ -343,7 +343,7 @@ export function ResultPhotoDeck({
                       ? `Perbesar pratinjau ${item.label}`
                       : `Tampilkan ${item.label} ke depan`
                   }
-                  className="group relative block w-full cursor-pointer bg-surface p-2.5 text-left focus:outline-none focus-visible:outline-2 focus-visible:outline-primary sm:p-3"
+                  className="group relative block w-full cursor-pointer bg-surface p-3 text-left focus:outline-none focus-visible:outline-2 focus-visible:outline-primary sm:p-3"
                 >
                   <div className="relative flex aspect-[5/6] w-full items-center justify-center overflow-hidden border-2 border-border-strong bg-surface-tinted/60 p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -356,7 +356,7 @@ export function ResultPhotoDeck({
                     {isFront ? (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute right-2 bottom-2 border-2 border-border-strong bg-surface-elevated/95 px-2 py-0.5 font-headline text-[9px] font-bold tracking-[0.06em] text-on-surface opacity-0 shadow-pixel-sm transition-opacity duration-150 group-hover:opacity-100"
+                        className="pointer-events-none absolute right-2 bottom-2 border-2 border-border-strong bg-surface-elevated/95 px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface opacity-0 shadow-pixel-sm transition-opacity duration-150 group-hover:opacity-100"
                       >
                         KLIK PERBESAR
                       </span>
@@ -365,7 +365,7 @@ export function ResultPhotoDeck({
                 </button>
 
                 {/* Ticket Footer Cetakan */}
-                <div className="flex items-center justify-between gap-2 border-t-2 border-border-strong bg-surface-elevated px-2.5 py-2 font-mono text-[10px] text-on-surface-muted">
+                <div className="flex items-center justify-between gap-2 border-t-2 border-border-strong bg-surface-elevated px-3 py-2 font-mono text-xs text-on-surface-muted">
                   <span className="truncate font-semibold text-on-surface">
                     {frameName}
                   </span>
@@ -373,12 +373,12 @@ export function ResultPhotoDeck({
                     <button
                       type="button"
                       onClick={onInspectActive}
-                      className="shrink-0 cursor-pointer border border-border-strong bg-surface px-1.5 py-0.5 font-headline text-[9px] font-bold text-on-surface transition-transform active:scale-95"
+                      className="shrink-0 cursor-pointer border border-border-strong bg-surface px-2 py-1 font-headline text-xs font-bold text-on-surface transition-transform active:scale-95"
                     >
                       ZOOM
                     </button>
                   ) : (
-                    <span className="shrink-0 font-headline text-[9px] font-bold text-primary">
+                    <span className="shrink-0 font-headline text-xs font-bold text-primary">
                       PILIH →
                     </span>
                   )}
@@ -405,7 +405,7 @@ export function ResultPhotoDeck({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => onChangeFormat(item.id)}
-                className={`relative min-h-[44px] cursor-pointer px-1.5 py-1 font-headline text-[10px] font-bold tracking-[0.03em] transition-colors sm:text-[11px] ${
+                className={`relative min-h-11 cursor-pointer px-2 py-1 font-headline text-xs font-bold tracking-[0.03em] transition-colors sm:text-xs ${
                   isActive
                     ? "text-on-secondary"
                     : "text-on-surface-muted hover:text-on-surface"
@@ -423,7 +423,7 @@ export function ResultPhotoDeck({
                 ) : null}
                 <span className="relative z-10 flex flex-col items-center justify-center leading-tight">
                   <span>{item.shortLabel}</span>
-                  <span className="mt-0.5 font-mono text-[9px] font-semibold opacity-80">
+                  <span className="mt-1 font-mono text-xs font-semibold opacity-80">
                     {item.badge}
                   </span>
                 </span>
@@ -432,7 +432,7 @@ export function ResultPhotoDeck({
           })}
         </div>
 
-        <p className="text-center font-mono text-[11px] text-on-surface-muted">
+        <p className="text-center font-mono text-xs text-on-surface-muted">
           {items.find((i) => i.id === activeFormat)?.caption}
         </p>
       </div>

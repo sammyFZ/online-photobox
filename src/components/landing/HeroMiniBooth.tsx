@@ -139,23 +139,23 @@ export function HeroMiniBooth() {
     >
       <motion.div
         style={prefersReducedMotion ? undefined : { rotateX, rotateY }}
-        className="bg-pixel-checker relative border-2 border-border-strong p-4 sm:p-5"
+        className="bg-pixel-checker relative border-2 border-border-strong p-4 sm:p-6"
       >
         <PixelWindow
-          title="DUOSNAP_PREVIEW.EXE"
+          title="PREVIEW.EXE"
           liveLed
           showCursor
           rightSlot={
-            <span className="border border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.06em] text-on-surface">
+            <span className="border border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-semibold tracking-[0.06em] text-on-surface">
               STRIP #{String(stripCount).padStart(2, "0")}
             </span>
           }
-          bodyClassName="bg-surface-tinted p-3.5 sm:p-4"
+          bodyClassName="bg-surface-tinted p-4 sm:p-4"
         >
-          <div className="flex flex-col items-center gap-3.5">
+          <div className="flex flex-col items-center gap-4">
             {/* Top HUD Bar */}
             <div className="flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+              <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-tertiary-container px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                 <Image
                   src="/icons/pixel/status-dot.svg"
                   alt=""
@@ -169,7 +169,7 @@ export function HeroMiniBooth() {
               <button
                 type="button"
                 onClick={handleSnapDemo}
-                className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
+                className="btn-arcade inline-flex min-h-11 items-center gap-2 bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
               >
                 <Image
                   src="/icons/pixel/camera.svg"
@@ -196,7 +196,7 @@ export function HeroMiniBooth() {
               className="relative w-full border-2 border-border-strong p-3 shadow-pixel-md"
             >
               <div className="relative">
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   {Array.from({ length: 4 }, (_, index) => {
                     const photo =
                       HERO_POSES[(index + poseOffset) % HERO_POSES.length] ??
@@ -264,26 +264,26 @@ export function HeroMiniBooth() {
                   backgroundColor: activeFrameMeta.footerBg,
                   color: activeFrameMeta.footerTextColor,
                 }}
-                className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong px-2.5 py-1.5"
+                className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong px-3 py-2"
               >
-                <span className="truncate font-headline text-[11px] font-bold tracking-[0.06em]">
+                <span className="truncate font-headline text-xs font-bold tracking-[0.06em]">
                   {activeFrameLabel.toUpperCase()} • 21.12.2026
                 </span>
-                <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] opacity-90">
+                <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] opacity-90">
                   2×2 GRID
                 </span>
               </div>
             </motion.div>
 
             {/* Quick Frame Swatch Toy Bar */}
-            <div className="flex w-full flex-col gap-2 border-t-2 border-dashed border-border-subtle pt-2.5">
-              <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface-muted">
+            <div className="flex w-full flex-col gap-2 border-t-2 border-dashed border-border-subtle pt-3">
+              <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
                 COBA BINGKAI:
               </span>
               <div
                 role="group"
                 aria-label="Coba bingkai langsung di hero"
-                className="grid w-full grid-cols-2 gap-1.5"
+                className="grid w-full grid-cols-2 gap-2"
               >
                 {HERO_FRAME_SWATCHES.map((swatch) => {
                   const isActive = swatch.id === frameStyle;
@@ -293,7 +293,7 @@ export function HeroMiniBooth() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setFrameStyle(swatch.id)}
-                      className="relative inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 border-2 border-border-strong bg-surface-elevated px-2 py-1.5 font-headline text-[10px] font-bold tracking-[0.04em] text-on-surface"
+                      className="relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated px-2 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface"
                     >
                       {isActive ? (
                         <motion.span
@@ -341,7 +341,7 @@ export function HeroIntroMotion({
   joinForm: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-5 lg:col-span-6">
+    <div className="flex flex-col items-start gap-6 lg:col-span-6">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -364,7 +364,7 @@ export function HeroIntroMotion({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...TRANSITION_UI, duration: 0.3, delay: 0.1 }}
-        className="flex w-full flex-col gap-5"
+        className="flex w-full flex-col gap-6"
       >
         {actions}
         {joinForm}

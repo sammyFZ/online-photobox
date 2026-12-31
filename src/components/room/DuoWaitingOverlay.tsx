@@ -53,8 +53,8 @@ export function DuoWaitingOverlay({
   }, [inviteUrl]);
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-surface-tinted p-2 pb-9 text-center sm:gap-3 sm:p-4">
-      <span className="inline-flex items-center gap-1 border-2 border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-[8px] font-bold tracking-[0.05em] text-on-secondary sm:gap-1.5 sm:px-2 sm:text-[10px]">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-tinted p-3 text-center sm:gap-3 sm:p-4">
+      <span className="inline-flex items-center gap-1 border-2 border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.05em] text-on-secondary sm:gap-2 sm:px-2 sm:text-xs">
         <Image
           src="/icons/pixel/users-duo.svg"
           alt=""
@@ -66,8 +66,8 @@ export function DuoWaitingOverlay({
         <span>MENUNGGU (1/2)</span>
       </span>
 
-      <div className="space-y-0.5">
-        <p className="hidden font-mono text-[10px] font-semibold text-on-surface-muted sm:block">
+      <div className="space-y-1">
+        <p className="hidden font-mono text-xs font-semibold text-on-surface-muted sm:block">
           KODE ROOM UNDANGAN
         </p>
         <p className="whitespace-nowrap font-headline text-xs font-bold tracking-[0.06em] text-primary sm:text-xl sm:tracking-[0.08em]">
@@ -86,17 +86,17 @@ export function DuoWaitingOverlay({
             style={{ imageRendering: "pixelated" }}
           />
         ) : (
-          <span className="font-mono text-[9px] font-bold text-on-surface-muted">
+          <span className="font-mono text-xs font-bold text-on-surface-muted">
             QR...
           </span>
         )}
       </div>
 
-      <div className="flex w-full max-w-[220px] flex-col gap-1.5 sm:flex-row">
+      <div className="flex w-full max-w-xs flex-col gap-2">
         <button
           type="button"
           onClick={onCopyCode}
-          className="btn-arcade hidden min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 bg-surface-elevated px-2.5 py-1.5 font-headline text-[9px] font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm sm:inline-flex sm:text-[10px]"
+          className="btn-arcade hidden min-h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm sm:inline-flex"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -118,10 +118,10 @@ export function DuoWaitingOverlay({
                     : "/icons/pixel/copy.svg"
                 }
                 alt=""
-                width={13}
-                height={13}
+                width={14}
+                height={14}
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0"
+                className="h-4 w-4 shrink-0"
               />
             </motion.span>
           </AnimatePresence>
@@ -131,7 +131,7 @@ export function DuoWaitingOverlay({
         <button
           type="button"
           onClick={onCopyLink}
-          className="btn-arcade inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 bg-secondary px-2 py-1.5 font-headline text-[9px] font-bold tracking-[0.04em] text-on-secondary shadow-pixel-sm sm:px-2.5 sm:text-[10px]"
+          className="btn-arcade inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap bg-secondary px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-secondary shadow-pixel-sm"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span

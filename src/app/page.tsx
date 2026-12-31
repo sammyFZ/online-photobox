@@ -47,7 +47,7 @@ export default function HomePage() {
           {/* Kolom Kiri: Value Prop & CTAs */}
           <HeroIntroMotion
             badge={
-              <div className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2.5 py-1.5">
+              <div className="inline-flex items-center gap-2 border-2 border-border-strong bg-tertiary-container px-3 py-2">
                 <Image
                   src="/icons/pixel/status-dot.svg"
                   alt=""
@@ -61,7 +61,7 @@ export default function HomePage() {
               </div>
             }
             heading={
-              <h1 className="font-headline text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-on-surface sm:text-[36px] lg:text-[40px]">
+              <h1 className="font-headline text-3xl leading-[1.15] font-bold tracking-[-0.02em] text-on-surface sm:text-4xl lg:text-4xl">
                 PHOTO BOOTH BARENG, WALAU JARAK JAUH
               </h1>
             }
@@ -72,7 +72,11 @@ export default function HomePage() {
             }
             actions={
               <div className="flex w-full flex-wrap items-center gap-4">
-                <PixelButton href="/create?mode=duo" variant="primary">
+                <PixelButton
+                  href="/create?mode=duo"
+                  variant="primary"
+                  className="w-full sm:w-auto"
+                >
                   <Image
                     src="/icons/pixel/users-duo.svg"
                     alt=""
@@ -83,7 +87,11 @@ export default function HomePage() {
                   <span>Buat Room Duo</span>
                 </PixelButton>
 
-                <PixelButton href="/create?mode=solo" variant="secondary">
+                <PixelButton
+                  href="/create?mode=solo"
+                  variant="secondary"
+                  className="w-full sm:w-auto"
+                >
                   <Image
                     src="/icons/pixel/user-solo.svg"
                     alt=""
@@ -109,13 +117,13 @@ export default function HomePage() {
         {/* 2. Tentang DuoSnap */}
         <section
           id="tentang"
-          className="scroll-mt-20 bg-surface-elevated py-14 lg:py-20"
+          className="scroll-mt-20 bg-surface-elevated py-12 lg:py-20"
         >
           <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
             {/* Kiri: Intro + Tiket 16-Bit Interaktif dengan Scroll Parallax */}
             <PixelReveal variant="slide-left" className="lg:col-span-5">
               <div className="flex flex-col items-start gap-4">
-                <div className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-1.5">
+                <div className="inline-flex items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-2">
                   <Image
                     src="/icons/pixel/spark-star.svg"
                     alt=""
@@ -128,7 +136,7 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+                <h2 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
                   TENTANG DUOSNAP
                 </h2>
 
@@ -159,19 +167,19 @@ export default function HomePage() {
                     className="flex items-start gap-4"
                   >
                     <span
-                      className={`pixel-hover-wiggle flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-[20px] text-on-surface shadow-pixel-sm ${point.badgeBg}`}
+                      className={`pixel-hover-wiggle flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-xl text-on-surface shadow-pixel-sm ${point.badgeBg}`}
                     >
                       {point.num}
                     </span>
 
-                    <div className="space-y-1.5">
-                      <h3 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+                    <div className="space-y-2">
+                      <h3 className="font-headline text-lg leading-[1.25] text-on-surface sm:text-xl">
                         {point.title}
                       </h3>
                       <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
                         {point.body}
                       </p>
-                      <p className="pt-0.5 font-headline text-xs font-bold tracking-[0.06em] text-primary">
+                      <p className="pt-1 font-headline text-xs font-bold tracking-[0.06em] text-primary">
                         {point.tag}
                       </p>
                     </div>
@@ -193,7 +201,7 @@ export default function HomePage() {
         {/* 3. Pilihan Strip & Template Interaktif */}
         <section
           id="pilihan-strip"
-          className="scroll-mt-20 bg-surface-tinted py-14 lg:py-20"
+          className="scroll-mt-20 bg-surface-tinted py-12 lg:py-20"
         >
           <LandingStripShowcase />
         </section>
@@ -209,11 +217,11 @@ export default function HomePage() {
         {/* 4. Panduan Foto di DuoSnap Interaktif */}
         <section
           id="panduan"
-          className="scroll-mt-20 bg-surface-elevated py-14 lg:py-20"
+          className="scroll-mt-20 bg-surface-elevated py-12 lg:py-20"
         >
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 sm:px-6">
             <PixelReveal variant="pop" className="space-y-1">
-              <h2 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+              <h2 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
                 PANDUAN FOTO DI DUOSNAP
               </h2>
               <p className="max-w-2xl text-sm leading-relaxed font-medium text-on-surface-muted">

@@ -26,10 +26,10 @@ export function SessionExpiredState({
   const isNotFound = kind === "not_found";
 
   const windowTitle = isExpired
-    ? "TAUTAN_KEDALUWARSA.EXE"
+    ? "KEDALUWARSA.EXE"
     : isNotFound
-      ? "SESI_TIDAK_DITEMUKAN.EXE"
-      : "GALAT_MUAT_HASIL.EXE";
+      ? "SESI_404.EXE"
+      : "GALAT_SESI.EXE";
 
   const badgeText = isExpired
     ? "HTTP 410 • PRIVASI 7 HARI"
@@ -43,13 +43,12 @@ export function SessionExpiredState({
       ? "HASIL FOTO TIDAK DITEMUKAN"
       : "GAGAL MEMUAT HASIL FOTO";
 
-  const description =
-    message ??
-    (isExpired
-      ? "Demi privasi kamu dan temanmu, semua photo strip PNG serta Dual-GIF di DuoSnap otomatis dihapus permanen setelah 7 hari."
-      : isNotFound
-        ? "Tautan sesi foto ini mungkin salah ketik, sudah dihapus pemiliknya, atau belum selesai diproses."
-        : "Terjadi gangguan koneksi saat mengambil data sesi foto. Coba muat ulang sebentar lagi.");
+  const description = isExpired
+    ? "Demi privasi kamu dan temanmu, semua photo strip PNG serta Dual-GIF di DuoSnap otomatis dihapus permanen setelah 7 hari."
+    : isNotFound
+      ? "Tautan sesi foto ini mungkin salah ketik, sudah dihapus pemiliknya, atau belum selesai diproses."
+      : (message ??
+        "Terjadi gangguan koneksi saat mengambil data sesi foto. Coba muat ulang sebentar lagi.");
 
   return (
     <motion.div
@@ -63,7 +62,7 @@ export function SessionExpiredState({
         showCursor
         bodyClassName="bg-surface-elevated p-6 sm:p-8"
       >
-        <div className="flex flex-col items-center gap-5 text-center">
+        <div className="flex flex-col items-center gap-6 text-center">
           <div
             className={`flex h-16 w-16 items-center justify-center border-2 border-border-strong shadow-pixel-sm ${
               isExpired
@@ -90,7 +89,7 @@ export function SessionExpiredState({
 
           <div className="space-y-2">
             <span
-              className={`inline-block border-2 px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] ${
+              className={`inline-block border-2 px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] ${
                 isExpired
                   ? "border-border-strong bg-secondary text-on-secondary"
                   : "border-error bg-error-container text-error"
@@ -106,7 +105,7 @@ export function SessionExpiredState({
             </p>
           </div>
 
-          <div className="flex w-full flex-col gap-2.5 pt-2 sm:flex-row">
+          <div className="flex w-full flex-col gap-3 pt-2 sm:flex-row">
             {kind === "error" && onRetry ? (
               <PixelButton variant="primary" fullWidth onClick={onRetry}>
                 Coba Muat Ulang

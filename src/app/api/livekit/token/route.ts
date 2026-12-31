@@ -41,7 +41,9 @@ export async function POST(request: NextRequest) {
 
     const apiKey = process.env.LIVEKIT_API_KEY?.trim();
     const apiSecret = process.env.LIVEKIT_API_SECRET?.trim();
-    const livekitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL?.trim();
+    const livekitUrl =
+      process.env.NEXT_PUBLIC_LIVEKIT_URL?.trim() ||
+      process.env.LIVEKIT_URL?.trim();
 
     if (!apiKey || !apiSecret || !livekitUrl) {
       return apiError(

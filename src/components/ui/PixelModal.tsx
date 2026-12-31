@@ -91,13 +91,13 @@ export function PixelModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Tutup dialog"
-                    className="inline-flex h-7 min-w-[28px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated px-1.5 font-headline text-xs font-bold text-on-surface hover:bg-surface-tinted"
+                    className="inline-flex h-11 w-11 cursor-pointer items-center justify-center border-2 border-border-strong bg-surface-elevated font-headline text-sm font-bold text-on-surface hover:bg-surface-tinted"
                   >
                     ×
                   </button>
                 )
               }
-              bodyClassName="bg-surface-elevated p-5 sm:p-6"
+              bodyClassName="bg-surface-elevated p-6 sm:p-6"
             >
               {children}
             </PixelWindow>

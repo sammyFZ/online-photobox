@@ -107,7 +107,7 @@ export function AccountMenu({
   // Mode inline khusus mobile drawer (lebar 375px — nol overflow, nol bentrok)
   if (mode === "inline") {
     return (
-      <div className="space-y-2.5 border-2 border-border-strong bg-surface p-2.5">
+      <div className="space-y-3 border-2 border-border-strong bg-surface p-3">
         <div className="flex items-center gap-2 border-b-2 border-dashed border-border-subtle pb-2">
           <span
             aria-hidden="true"
@@ -118,7 +118,7 @@ export function AccountMenu({
               @{badgeLabel}
             </p>
             {user.email ? (
-              <p className="truncate font-mono text-[10px] text-on-surface-muted">
+              <p className="truncate font-mono text-xs text-on-surface-muted">
                 {user.email}
               </p>
             ) : null}
@@ -129,7 +129,7 @@ export function AccountMenu({
           <Link
             href="/history"
             onClick={() => onActionComplete?.()}
-            className="btn-arcade inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-secondary px-3 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-on-secondary shadow-pixel-sm"
+            className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-secondary px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-secondary shadow-pixel-sm"
           >
             <Image
               src="/icons/pixel/history.svg"
@@ -145,7 +145,7 @@ export function AccountMenu({
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 border-2 border-dashed border-error/65 bg-transparent px-3 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-error transition-colors duration-150 hover:border-solid hover:border-error hover:bg-error-container/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border-2 border-dashed border-error/65 bg-transparent px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-error transition-colors duration-150 hover:border-solid hover:border-error hover:bg-error-container/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Image
               src="/icons/pixel/close.svg"
@@ -170,17 +170,17 @@ export function AccountMenu({
         aria-expanded={open}
         aria-label={`Menu akun @${badgeLabel}`}
         onClick={() => setOpen((prev) => !prev)}
-        className={`btn-arcade inline-flex items-center justify-between gap-2 font-headline font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm transition-colors duration-150 ${
+        className={`btn-arcade inline-flex items-center justify-between gap-2 font-headline font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm transition-colors duration-150 ${
           compact
-            ? "min-h-[38px] px-2.5 py-1.5 text-[11px]"
-            : "min-h-[44px] px-3.5 py-2 text-xs"
+            ? "min-h-11 px-3 py-2 text-xs"
+            : "min-h-11 px-4 py-2 text-xs"
         } ${
           open
             ? "bg-secondary text-on-secondary"
             : "bg-surface-elevated hover:bg-surface-tinted"
         }`}
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="inline-flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="inline-block h-2 w-2 shrink-0 border border-border-strong bg-tertiary"
@@ -234,18 +234,18 @@ export function AccountMenu({
             className="absolute top-full right-0 z-50 mt-2 w-56 border-2 border-border-strong bg-surface-elevated/95 p-2 shadow-pixel-md"
           >
             {/* Header info akun */}
-            <div className="mb-2 border-b-2 border-dashed border-border-subtle px-1.5 pb-2">
+            <div className="mb-2 border-b-2 border-dashed border-border-subtle px-2 pb-2">
               <p className="truncate font-headline text-xs font-bold tracking-[0.05em] text-on-surface">
                 @{badgeLabel}
               </p>
               {user.email ? (
-                <p className="mt-0.5 truncate font-mono text-[10px] text-on-surface-muted">
+                <p className="mt-1 truncate font-mono text-xs text-on-surface-muted">
                   {user.email}
                 </p>
               ) : null}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {/* Item 1: Pergi ke Riwayat */}
               <Link
                 href="/history"
@@ -254,7 +254,7 @@ export function AccountMenu({
                   setOpen(false);
                   onActionComplete?.();
                 }}
-                className="group flex min-h-[42px] items-center justify-between gap-2 border-2 border-border-subtle bg-surface px-2.5 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface transition-colors duration-150 hover:border-border-strong hover:bg-primary-container"
+                className="group flex min-h-[42px] items-center justify-between gap-2 border-2 border-border-subtle bg-surface px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface transition-colors duration-150 hover:border-border-strong hover:bg-primary-container"
               >
                 <span className="inline-flex items-center gap-2">
                   <Image
@@ -268,7 +268,7 @@ export function AccountMenu({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="font-headline text-[10px] text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                  className="font-headline text-xs text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                 >
                   ▶
                 </span>
@@ -280,7 +280,7 @@ export function AccountMenu({
                 role="menuitem"
                 disabled={signingOut}
                 onClick={() => void handleSignOut()}
-                className="flex min-h-[42px] w-full cursor-pointer items-center gap-2 border-2 border-dashed border-error/55 bg-transparent px-2.5 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-error transition-colors duration-150 hover:border-solid hover:border-error hover:bg-error-container/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-[42px] w-full cursor-pointer items-center gap-2 border-2 border-dashed border-error/55 bg-transparent px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-error transition-colors duration-150 hover:border-solid hover:border-error hover:bg-error-container/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Image
                   src="/icons/pixel/close.svg"

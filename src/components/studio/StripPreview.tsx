@@ -128,7 +128,7 @@ export function StripPreview({
       >
         <div className="relative">
           <div
-            className="grid gap-1.5"
+            className="grid gap-2"
             style={{
               gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
             }}
@@ -162,7 +162,7 @@ export function StripPreview({
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-surface p-1">
-                      <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-primary sm:text-xs">
+                      <span className="font-headline text-xs font-bold tracking-[0.06em] text-primary sm:text-xs">
                         POSE {index + 1}
                       </span>
                     </div>
@@ -189,12 +189,12 @@ export function StripPreview({
             backgroundColor: frameMeta.footerBg,
             color: frameMeta.footerTextColor,
           }}
-          className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong px-2 py-1.5"
+          className="mt-2 flex items-center justify-between gap-2 border-2 border-border-strong px-2 py-2"
         >
-          <span className="truncate font-headline text-[10px] font-bold tracking-[0.04em]">
+          <span className="truncate font-headline text-xs font-bold tracking-[0.04em]">
             {resolvedFooterLeft}
           </span>
-          <span className="shrink-0 font-headline text-[10px] font-bold tracking-[0.05em] opacity-90">
+          <span className="shrink-0 font-headline text-xs font-bold tracking-[0.05em] opacity-90">
             {resolvedFooterRight}
           </span>
         </div>
@@ -226,11 +226,11 @@ export function FrameMiniThumbnail({
   return (
     <div
       style={getFrameSwatchStyle(frameStyle)}
-      className={`border-2 border-border-strong p-1.5 ${className}`}
+      className={`border-2 border-border-strong p-2 ${className}`}
       aria-hidden="true"
     >
       <div
-        className="grid gap-0.5"
+        className="grid gap-1"
         style={{
           gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
         }}
@@ -243,8 +243,8 @@ export function FrameMiniThumbnail({
         ))}
       </div>
       {showWatermark ? (
-        <div className="mt-1 border border-border-strong bg-surface-elevated px-1 py-0.5">
-          <span className="block font-headline text-[9px] leading-none text-on-surface">
+        <div className="mt-1 border border-border-strong bg-surface-elevated px-1 py-1">
+          <span className="block font-headline text-xs leading-none text-on-surface">
             DUOSNAP
           </span>
         </div>

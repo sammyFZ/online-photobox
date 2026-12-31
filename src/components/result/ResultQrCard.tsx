@@ -90,7 +90,7 @@ export function ResultQrModal({
           )}
         </div>
 
-        <p className="max-w-sm break-all border-2 border-dashed border-border-subtle bg-surface px-3 py-1.5 font-mono text-[11px] font-semibold text-on-surface">
+        <p className="max-w-sm break-all border-2 border-dashed border-border-subtle bg-surface px-3 py-2 font-mono text-xs font-semibold text-on-surface">
           {url}
         </p>
 
@@ -99,7 +99,7 @@ export function ResultQrModal({
             <a
               href={qrDataUrl}
               download={qrFilename}
-              className="btn-arcade inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 bg-primary px-4 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-md"
+              className="btn-arcade inline-flex min-h-11 flex-1 items-center justify-center gap-2 bg-primary px-4 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-md"
             >
               <Image
                 src="/icons/pixel/download.svg"

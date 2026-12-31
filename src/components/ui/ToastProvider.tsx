@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed top-16 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:top-auto sm:bottom-4"
+        className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((item) => {
@@ -137,9 +137,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   scale: 0.97,
                   transition: TRANSITION_OVERLAY_EXIT,
                 }}
-                className="pointer-events-auto flex items-center justify-between gap-3 border-2 border-border-strong bg-surface-elevated p-3.5 shadow-pixel-md"
+                className="pointer-events-auto flex items-center justify-between gap-3 border-2 border-border-strong bg-surface-elevated p-4 shadow-pixel-md"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
                     aria-hidden="true"
                     className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-border-strong font-headline text-xs font-bold ${meta.badgeBg} ${meta.badgeText}`}
@@ -153,7 +153,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       {item.title}
                     </p>
                     {item.description ? (
-                      <p className="mt-0.5 text-xs font-medium text-on-surface-muted">
+                      <p className="mt-1 text-xs font-medium text-on-surface-muted">
                         {item.description}
                       </p>
                     ) : null}
@@ -163,7 +163,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismissToast(item.id)}
                   aria-label="Tutup notifikasi"
-                  className="btn-arcade flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
+                  className="btn-arcade flex h-11 min-h-11 w-11 min-w-11 shrink-0 items-center justify-center bg-surface-tinted font-headline text-xs font-bold text-on-surface"
                 >
                   ×
                 </button>

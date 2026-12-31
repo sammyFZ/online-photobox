@@ -274,7 +274,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       initial={{ opacity: 0, y: 14, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.32, ease: EASE_OUT }}
-      className="w-full max-w-[448px]"
+      className="w-full max-w-md"
     >
       <PixelWindow
         title={isRegister ? "DUOSNAP_DAFTAR.EXE" : "DUOSNAP_AKUN.EXE"}
@@ -286,12 +286,12 @@ export function AuthForm({ mode }: AuthFormProps) {
             <span className="h-3 w-3 border border-border-strong bg-primary" />
           </div>
         }
-        bodyClassName="bg-surface-elevated p-5 sm:p-6"
+        bodyClassName="bg-surface-elevated p-4"
       >
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
           {/* Heading & Value Prop */}
-          <div className="space-y-1.5">
-            <h1 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+          <div className="space-y-1">
+            <h1 className="font-headline text-xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-2xl">
               {isRegister ? "BUAT AKUN DUOSNAP" : "MASUK KE DUOSNAP"}
             </h1>
             <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -304,12 +304,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           {/* Sliding Mode Switcher Tabs (Masuk | Buat Akun) */}
           <nav
             aria-label="Pilih mode akun"
-            className="grid grid-cols-2 border-2 border-border-strong bg-surface p-0.5"
+            className="grid grid-cols-2 border-2 border-border-strong bg-surface p-1"
           >
             <Link
               href={`/login${querySuffix}`}
               aria-current={!isRegister ? "page" : undefined}
-              className="relative flex min-h-[44px] items-center justify-center border-r-2 border-border-strong px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface transition-colors hover:bg-surface-tinted"
+              className="relative flex min-h-11 items-center justify-center border-r-2 border-border-strong px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface transition-colors hover:bg-surface-tinted"
             >
               {!isRegister ? (
                 <motion.span
@@ -325,7 +325,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Link
               href={`/register${querySuffix}`}
               aria-current={isRegister ? "page" : undefined}
-              className="relative flex min-h-[44px] items-center justify-center px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface transition-colors hover:bg-surface-tinted"
+              className="relative flex min-h-11 items-center justify-center px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface transition-colors hover:bg-surface-tinted"
             >
               {isRegister ? (
                 <motion.span
@@ -349,14 +349,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={TRANSITION_UI}
-                className="flex items-start gap-2.5 border-2 border-error bg-error-container p-3"
+                className="flex items-start gap-3 border-2 border-error bg-error-container p-3"
               >
                 <Image
                   src="/icons/pixel/alert.svg"
                   alt=""
                   width={18}
                   height={18}
-                  className="mt-0.5 h-[18px] w-[18px] shrink-0"
+                  className="mt-1 h-[18px] w-[18px] shrink-0"
                 />
                 <p className="text-xs leading-relaxed font-semibold text-on-surface">
                   {inlineError}
@@ -370,14 +370,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={TRANSITION_UI}
-                className="flex items-start gap-2.5 border-2 border-border-strong bg-tertiary-container p-3"
+                className="flex items-start gap-3 border-2 border-border-strong bg-tertiary-container p-3"
               >
                 <Image
                   src="/icons/pixel/check.svg"
                   alt=""
                   width={18}
                   height={18}
-                  className="mt-0.5 h-[18px] w-[18px] shrink-0"
+                  className="mt-1 h-[18px] w-[18px] shrink-0"
                 />
                 <p className="text-xs leading-relaxed font-semibold text-on-surface">
                   {infoNotice}
@@ -410,24 +410,24 @@ export function AuthForm({ mode }: AuthFormProps) {
           </PixelButton>
 
           {/* Dashed Divider */}
-          <div className="flex items-center gap-2.5" aria-hidden="true">
+          <div className="flex items-center gap-3" aria-hidden="true">
             <span className="h-0.5 flex-1 border-t-2 border-dashed border-border-subtle" />
-            <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface-muted">
+            <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
               {isRegister ? "ATAU DAFTAR LEWAT EMAIL" : "ATAU LEWAT EMAIL"}
             </span>
             <span className="h-0.5 flex-1 border-t-2 border-dashed border-border-subtle" />
           </div>
 
           {/* Email / Password Form */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
             {isRegister ? (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <label
                   htmlFor="auth-display-name"
                   className="font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
                 >
                   NAMA TAMPILAN{" "}
-                  <span className="font-sans text-[11px] font-medium text-on-surface-muted">
+                  <span className="font-sans text-xs font-medium text-on-surface-muted">
                     (opsional)
                   </span>
                 </label>
@@ -439,12 +439,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Contoh: Sammy"
-                  className="min-h-[44px] w-full border-2 border-border-strong bg-surface-elevated px-4 py-2.5 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
+                  className="min-h-11 w-full border-2 border-border-strong bg-surface-elevated px-4 py-2 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
                 />
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               <label
                 htmlFor="auth-email"
                 className="font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
@@ -469,12 +469,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kamu@email.com"
-                  className="min-h-[44px] w-full border-2 border-border-strong bg-surface-elevated py-2.5 pr-4 pl-11 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
+                  className="min-h-11 w-full border-2 border-border-strong bg-surface-elevated py-2 pr-4 pl-12 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
                 />
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="auth-password"
@@ -485,7 +485,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="min-h-[32px] cursor-pointer px-1 font-headline text-xs font-bold tracking-[0.06em] text-primary hover:text-primary-hover"
+                  className="min-h-11 cursor-pointer px-2 font-headline text-xs font-bold tracking-[0.04em] text-primary hover:text-primary-hover"
                 >
                   {showPassword ? "Sembunyikan" : "Tampilkan"}
                 </button>
@@ -500,12 +500,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimal 8 karakter"
-                className="min-h-[44px] w-full border-2 border-border-strong bg-surface-elevated px-4 py-2.5 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
+                className="min-h-11 w-full border-2 border-border-strong bg-surface-elevated px-4 py-2 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
               />
 
               {/* Subtle 4-Block 16-Bit Password Strength Bar on Register */}
               {isRegister && passwordStrength && passwordStrength.level > 0 ? (
-                <div className="space-y-1 pt-0.5">
+                <div className="space-y-1 pt-1">
                   <div className="grid grid-cols-4 gap-1" aria-hidden="true">
                     {[1, 2, 3, 4].map((step) => {
                       const active = step <= passwordStrength.level;
@@ -525,7 +525,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                       );
                     })}
                   </div>
-                  <p className="text-[11px] font-medium text-on-surface-muted">
+                  <p className="text-xs font-medium text-on-surface-muted">
                     {passwordStrength.label}
                   </p>
                 </div>
@@ -533,7 +533,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </div>
 
             {isRegister ? (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="auth-confirm-password"
@@ -544,7 +544,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    className="min-h-[32px] cursor-pointer px-1 font-headline text-xs font-bold tracking-[0.06em] text-primary hover:text-primary-hover"
+                    className="min-h-11 cursor-pointer px-2 font-headline text-xs font-bold tracking-[0.04em] text-primary hover:text-primary-hover"
                   >
                     {showConfirmPassword ? "Sembunyikan" : "Tampilkan"}
                   </button>
@@ -559,11 +559,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi"
-                  className="min-h-[44px] w-full border-2 border-border-strong bg-surface-elevated px-4 py-2.5 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
+                  className="min-h-11 w-full border-2 border-border-strong bg-surface-elevated px-4 py-2 text-sm font-medium text-on-surface transition-colors placeholder:text-on-surface-muted focus:bg-surface"
                 />
                 {confirmPassword.length > 0 ? (
                   <p
-                    className={`text-[11px] font-semibold ${
+                    className={`text-xs font-semibold ${
                       passwordsMatch ? "text-tertiary" : "text-error"
                     }`}
                   >
@@ -594,14 +594,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           </form>
 
           {/* Guest Mode Escape Hatch */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-border-strong pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-border-strong pt-2">
             <p className="text-xs leading-snug font-medium text-on-surface-muted">
               Mau langsung foto tanpa akun?
             </p>
             <button
               type="button"
               onClick={handleContinueAsGuest}
-              className="inline-flex min-h-[44px] cursor-pointer items-center font-headline text-xs font-bold tracking-[0.06em] text-primary underline decoration-2 underline-offset-4 transition-colors hover:text-primary-hover"
+              className="inline-flex min-h-11 cursor-pointer items-center font-headline text-xs font-bold tracking-[0.06em] text-primary underline decoration-2 underline-offset-4 transition-colors hover:text-primary-hover"
             >
               Lanjut sebagai Tamu →
             </button>

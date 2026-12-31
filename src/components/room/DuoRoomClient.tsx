@@ -770,8 +770,12 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         return;
       }
       if (err instanceof ApiClientError) {
-        setRoomErrorKind(classifyRoomError(err.status, err.code));
+        const errorKind = classifyRoomError(err.status, err.code);
+        setRoomErrorKind(errorKind);
         setRoomErrorMessage(err.message);
+        if (errorKind === "closed" || errorKind === "expired" || errorKind === "not_found") {
+          setRoom(null);
+        }
       } else {
         setRoomErrorKind("error");
         setRoomErrorMessage(
@@ -1778,6 +1782,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       void patchRoomServer({ status: "closed" });
     }
     cleanupAllRoomResources();
+    setRoom(null);
     router.push("/create?mode=duo");
   }
 
@@ -1793,6 +1798,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
       void patchRoomServer({ status: "closed" });
     }
     cleanupAllRoomResources();
+    setRoom(null);
     router.push("/create?mode=duo");
   }
 
@@ -2195,7 +2201,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             showCursor
             bodyClassName="bg-surface-elevated p-6 sm:p-8"
           >
-            <div className="flex flex-col items-center gap-5 text-center">
+            <div className="flex flex-col items-center gap-6 text-center">
               <div className="flex h-16 w-16 items-center justify-center border-2 border-border-strong bg-error-container shadow-pixel-sm">
                 <Image
                   src="/icons/pixel/alert.svg"
@@ -2207,7 +2213,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                 />
               </div>
               <div className="space-y-2">
-                <span className="inline-block border-2 border-error bg-error-container px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-error">
+                <span className="inline-block border-2 border-error bg-error-container px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-error">
                   {meta.badge}
                 </span>
                 <h1 className="font-headline text-xl font-bold text-on-surface sm:text-2xl">
@@ -2217,7 +2223,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                   {meta.desc}
                 </p>
               </div>
-              <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+              <div className="flex w-full flex-col gap-3 sm:flex-row">
                 {roomErrorKind === "error" ? (
                   <PixelButton
                     variant="primary"
@@ -2227,11 +2233,21 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                     Coba Sambung Lagi
                   </PixelButton>
                 ) : (
-                  <PixelButton href="/create?mode=duo" variant="primary" fullWidth>
+                  <PixelButton
+                    href="/create?mode=duo"
+                    variant="primary"
+                    fullWidth
+                    className="whitespace-nowrap"
+                  >
                     Buat Room Baru →
                   </PixelButton>
                 )}
-                <PixelButton href="/" variant="secondary" fullWidth>
+                <PixelButton
+                  href="/"
+                  variant="secondary"
+                  fullWidth
+                  className="whitespace-nowrap"
+                >
                   ← Ke Beranda
                 </PixelButton>
               </div>
@@ -2251,11 +2267,11 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         hideFloatingIsland
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2.5 pb-12 sm:px-6 sm:pt-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-8 sm:px-6 sm:pt-4">
         {/* Header Bar Mode Duo: Role Badge, Kode Room + Salin, Timer 05:00 & Keluar */}
-        <div className="mb-2.5 flex flex-col gap-2 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:py-1 sm:text-[11px]">
+        <div className="mb-3 flex flex-col gap-2 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2">
+            <span className="inline-flex min-h-[32px] items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:py-1 sm:text-xs">
               <Image
                 src="/icons/pixel/users-duo.svg"
                 alt=""
@@ -2271,7 +2287,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
               type="button"
               onClick={() => void handleCopyRoomField("code")}
               title="Salin kode room"
-              className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 bg-surface-elevated px-2.5 py-1 font-mono text-xs font-bold text-primary shadow-pixel-sm"
+              className="btn-arcade inline-flex min-h-11 cursor-pointer items-center gap-2 bg-surface-elevated px-3 py-1 font-mono text-xs font-bold text-primary shadow-pixel-sm"
             >
               <span>#{normalizedCode}</span>
               <Image
@@ -2289,7 +2305,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             </button>
 
             <span
-              className={`inline-flex min-h-[32px] items-center border-2 border-border-strong px-2 py-0.5 font-mono text-[10px] font-bold sm:min-h-[36px] sm:py-1 sm:text-[11px] ${
+              className={`inline-flex min-h-[32px] items-center border-2 border-border-strong px-2 py-1 font-mono text-xs font-bold sm:min-h-[36px] sm:py-1 sm:text-xs ${
                 peerConnected
                   ? "bg-tertiary-container text-on-surface"
                   : "bg-surface-elevated text-on-surface-muted"
@@ -2299,7 +2315,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
             </span>
           </div>
 
-          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-3">
             <SessionTimer remainingSec={sessionRemainingSec} />
             <PixelButton
               variant="secondary"
@@ -2313,7 +2329,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         </div>
 
         {/* Stepper Langkah 2 atau 3 */}
-        <BoothStepper activeStep={activeStep} className="mb-3 sm:mb-5" />
+        <BoothStepper activeStep={activeStep} className="mb-3" />
 
         {/* Reconnecting / Offline Banner (Figma 13:1505) */}
         <OfflineBanner
@@ -2326,25 +2342,25 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
         {joiningRoom ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <div className="border-2 border-border-strong bg-surface-elevated p-5 shadow-pixel-md">
+              <div className="border-2 border-border-strong bg-surface-elevated p-6 shadow-pixel-md">
                 <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 border-2 border-border-subtle bg-surface-tinted p-6 text-center">
-                  <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
+                  <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
                     <span
                       aria-hidden="true"
                       className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-tertiary"
                     />
                     <span>MENGHUBUNGKAN KE ROOM #{normalizedCode}...</span>
                   </span>
-                  <p className="font-mono text-[11px] text-on-surface-muted">
+                  <p className="font-mono text-xs text-on-surface-muted">
                     Menyiapkan koneksi real-time &amp; slot kamera Duo
                   </p>
                 </div>
               </div>
             </div>
             <div className="lg:col-span-5">
-              <div className="flex h-80 flex-col items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated p-5 text-center shadow-pixel-md">
-                <span className="font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface-muted">
-                  MEMUAT STRIP_DUO.EXE...
+              <div className="flex h-80 flex-col items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated p-6 text-center shadow-pixel-md">
+                <span className="font-headline text-xs font-bold tracking-[0.04em] text-on-surface-muted">
+                  MEMUAT STRIP_DUO...
                 </span>
               </div>
             </div>
@@ -2377,15 +2393,15 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                     title="KAMERA_DUO.EXE"
                     liveLed={isTakingPhoto}
                     rightSlot={
-                      <span className="border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[10px] font-bold text-on-surface">
+                      <span className="border-2 border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-bold text-on-surface">
                         POSE {Math.min(capturedCount + 1, totalPoses)}/{totalPoses}
                       </span>
                     }
-                    bodyClassName="bg-surface-elevated p-3.5 sm:p-4"
+                    bodyClassName="bg-surface-elevated p-3 sm:p-4"
                   >
-                    <div className="space-y-4">
-                      {/* Dual Split 50/50 Stage */}
-                      <div className="relative aspect-[4/3] w-full overflow-hidden border-2 border-border-strong bg-surface-tinted shadow-pixel-sm">
+                    <div className="space-y-3">
+                      {/* Dual Split 50/50 Stage — dirapatkan di desktop agar shutter muat di 1280×800 */}
+                      <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden border-2 border-border-strong bg-surface-tinted shadow-pixel-sm lg:max-w-[460px]">
                         <div className="relative grid h-full w-full grid-cols-2">
                           {/* Garis pemisah tengah selalu presisi di 50% meski posisi ditukar */}
                           <div
@@ -2422,7 +2438,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
 
                             {!cameraReady ? (
                               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface/95 p-3 text-center">
-                                <p className="font-headline text-[10px] font-bold text-on-surface sm:text-xs">
+                                <p className="font-headline text-xs font-bold text-on-surface sm:text-xs">
                                   KAMERA BELUM AKTIF
                                 </p>
                                 <PixelButton
@@ -2436,7 +2452,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                             ) : null}
 
                             <span
-                              className={`absolute bottom-2 z-10 border-2 border-border-strong bg-secondary px-2 py-0.5 font-headline text-[9px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm ${
+                              className={`absolute bottom-2 z-10 border-2 border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm ${
                                 localIsLeft ? "left-2" : "right-2"
                               }`}
                             >
@@ -2470,7 +2486,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                               <div className="absolute inset-0">
                                 {peerConnected ? (
                                   <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-tinted p-4 text-center">
-                                    <span className="border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-headline text-[10px] font-bold text-on-surface">
+                                    <span className="border-2 border-border-strong bg-tertiary-container px-3 py-1 font-headline text-xs font-bold text-on-surface">
                                       TEMAN SUDAH DI ROOM!
                                     </span>
                                     <p className="max-w-[200px] text-xs leading-relaxed text-on-surface-muted">
@@ -2495,13 +2511,15 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                               </div>
                             ) : null}
 
-                            <span
-                              className={`absolute bottom-2 z-10 border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[9px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm ${
-                                localIsLeft ? "right-2" : "left-2"
-                              }`}
-                            >
-                              {isHost ? "TAMU" : "HOST"}
-                            </span>
+                            {remoteVideoReady || peerConnected ? (
+                              <span
+                                className={`absolute bottom-2 z-10 border-2 border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm ${
+                                  localIsLeft ? "right-2" : "left-2"
+                                }`}
+                              >
+                                {isHost ? "TAMU" : "HOST"}
+                              </span>
+                            ) : null}
                           </motion.div>
                         </div>
 
@@ -2565,14 +2583,15 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                     />
                   ) : (
                     <PixelWindow
-                      title="STRIP_DUO.EXE"
+                      title="STRIP_DUO"
+                      chrome="panel"
                       liveLed={isTakingPhoto}
                       rightSlot={
-                        <span className="border-2 border-border-strong bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-on-secondary">
+                        <span className="border-2 border-border-strong bg-secondary px-2 py-1 font-mono text-xs font-bold text-on-secondary">
                           {guestCapturedCount}/{totalPoses}
                         </span>
                       }
-                      bodyClassName="bg-surface-elevated p-5"
+                      bodyClassName="bg-surface-elevated p-6"
                     >
                       <div className="space-y-4">
                         <div className="border-b-2 border-dashed border-border-subtle pb-3">
@@ -2599,7 +2618,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                             return (
                               <div
                                 key={idx}
-                                className={`flex aspect-[4/3] items-center justify-center border-2 font-headline text-[10px] font-bold ${
+                                className={`flex aspect-[4/3] items-center justify-center border-2 font-headline text-xs font-bold ${
                                   done
                                     ? "border-border-strong bg-tertiary-container text-on-surface"
                                     : active
@@ -2667,7 +2686,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                       bodyClassName="bg-surface-elevated p-6 sm:p-8"
                     >
                       <div className="flex flex-col items-center gap-4 text-center">
-                        <span className="border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-[11px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm">
+                        <span className="border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm">
                           LANGKAH 3 • SINKRONISASI HOST
                         </span>
                         <h2 className="font-headline text-lg font-bold text-on-surface sm:text-xl">
@@ -2679,9 +2698,9 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                           Dual-GIF. Kamu akan diarahkan otomatis ke halaman hasil.
                         </p>
 
-                        <div className="grid w-full grid-cols-1 gap-2.5 border-2 border-border-strong bg-surface p-4 text-left sm:grid-cols-3">
+                        <div className="grid w-full grid-cols-1 gap-3 border-2 border-border-strong bg-surface p-4 text-left sm:grid-cols-3">
                           <div>
-                            <p className="font-mono text-[10px] text-on-surface-muted">
+                            <p className="font-mono text-xs text-on-surface-muted">
                               BINGKAI
                             </p>
                             <p className="font-headline text-xs font-bold text-on-surface">
@@ -2689,7 +2708,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                             </p>
                           </div>
                           <div>
-                            <p className="font-mono text-[10px] text-on-surface-muted">
+                            <p className="font-mono text-xs text-on-surface-muted">
                               LATAR AKTIF
                             </p>
                             <p className="font-headline text-xs font-bold text-primary">
@@ -2697,7 +2716,7 @@ export function DuoRoomClient({ roomCode: rawRoomCode }: DuoRoomClientProps) {
                             </p>
                           </div>
                           <div>
-                            <p className="font-mono text-[10px] text-on-surface-muted">
+                            <p className="font-mono text-xs text-on-surface-muted">
                               FILTER WARNA
                             </p>
                             <p className="font-headline text-xs font-bold text-on-surface">

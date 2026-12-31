@@ -155,7 +155,7 @@ export function PixelSelect<T extends string = string>({
         aria-controls={listboxId}
         onClick={handleToggle}
         onKeyDown={handleTriggerKeyDown}
-        className={`btn-arcade flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
+        className={`btn-arcade flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left font-headline text-xs font-bold tracking-[0.06em] text-on-surface ${
           open
             ? "bg-secondary shadow-pixel-sm"
             : "bg-surface-elevated shadow-pixel-sm"
@@ -207,7 +207,7 @@ export function PixelSelect<T extends string = string>({
               transition: TRANSITION_OVERLAY_EXIT,
             }}
             style={{ transformOrigin: "top center" }}
-            className="absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto border-2 border-border-strong bg-surface-elevated p-1 shadow-pixel-md"
+            className="absolute right-0 left-0 z-40 mt-2 max-h-72 overflow-y-auto border-2 border-border-strong bg-surface-elevated p-1 shadow-pixel-md"
           >
             {options.map((option, index) => {
               const isSelected = option.value === value;
@@ -220,7 +220,7 @@ export function PixelSelect<T extends string = string>({
                   aria-selected={isSelected}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => handleSelect(option.value)}
-                  className={`flex min-h-[40px] cursor-pointer items-center justify-between gap-2 px-2.5 py-2 font-headline text-xs tracking-[0.05em] transition-colors duration-100 ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-headline text-xs tracking-[0.04em] transition-colors duration-100 ${
                     isSelected
                       ? "border-2 border-border-strong bg-secondary font-bold text-on-secondary"
                       : isHighlighted
@@ -231,7 +231,7 @@ export function PixelSelect<T extends string = string>({
                   <span className="flex min-w-0 items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className={`w-3 shrink-0 font-headline text-[11px] font-bold ${
+                      className={`w-3 shrink-0 font-headline text-xs font-bold ${
                         isSelected || isHighlighted
                           ? "text-primary"
                           : "opacity-0"
@@ -249,9 +249,9 @@ export function PixelSelect<T extends string = string>({
                     <span className="truncate">{option.label}</span>
                   </span>
 
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="flex shrink-0 items-center gap-2">
                     {option.badge ? (
-                      <span className="border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-semibold text-on-surface">
+                      <span className="border border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-semibold text-on-surface">
                         {option.badge}
                       </span>
                     ) : null}

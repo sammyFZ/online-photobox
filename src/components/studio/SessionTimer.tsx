@@ -29,13 +29,13 @@ export function SessionTimer({
       role="timer"
       aria-live={isUrgent ? "assertive" : "off"}
       aria-label={`Sisa waktu sesi ${formatSessionTimer(remainingSec)}`}
-      className={`relative inline-flex min-h-[40px] flex-col justify-center overflow-hidden border-2 px-3 py-1.5 shadow-pixel-sm transition-colors duration-200 ${
+      className={`relative inline-flex min-h-[40px] shrink-0 flex-col justify-center overflow-hidden border-2 px-2 py-2 shadow-pixel-sm transition-colors duration-200 sm:px-3 ${
         isUrgent
           ? "border-error bg-error-container text-error"
           : "border-border-strong bg-surface-elevated text-on-surface"
       } ${className}`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap sm:gap-2">
         <Image
           src="/icons/pixel/clock-7d.svg"
           alt=""
@@ -43,7 +43,7 @@ export function SessionTimer({
           height={16}
           className="h-4 w-4 shrink-0"
         />
-        <span className="font-headline text-[10px] font-bold tracking-[0.06em] uppercase opacity-80">
+        <span className="whitespace-nowrap font-headline text-xs font-bold tracking-[0.04em] uppercase opacity-80">
           SISA SESI
         </span>
         <motion.span

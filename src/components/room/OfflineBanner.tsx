@@ -48,9 +48,9 @@ const BANNER_COPY: Record<
   },
   livekit_unavailable: {
     badge: "INFO VIDEO",
-    title: "SERVER VIDEO LIVEKIT BELUM AKTIF",
+    title: "VIDEO 2 ARAH SEDANG NONAKTIF",
     detail:
-      "Kamera lokal & sinkronisasi Realtime tetap berjalan normal. Pastikan NEXT_PUBLIC_LIVEKIT_URL terisi untuk streaming video 2 arah.",
+      "Kamera lokal & sinkronisasi room tetap berjalan normal. Kamu dan temanmu tetap bisa foto bersama seperti biasa.",
     tone: "warning",
   },
 };
@@ -93,7 +93,7 @@ export function OfflineBanner({
                 }
           }
           transition={TRANSITION_OVERLAY_ENTER}
-          className={`mb-4 flex flex-col gap-3 border-2 p-3.5 shadow-pixel-sm sm:flex-row sm:items-center sm:justify-between ${
+          className={`mb-4 flex flex-col gap-3 border-2 p-4 shadow-pixel-sm sm:flex-row sm:items-center sm:justify-between ${
             copy.tone === "error"
               ? "border-error bg-error-container text-on-surface"
               : "border-border-strong bg-secondary text-on-secondary"
@@ -110,9 +110,9 @@ export function OfflineBanner({
                 className="h-[18px] w-[18px]"
               />
             </span>
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[9px] font-bold tracking-[0.06em] text-on-surface">
+                <span className="border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                   {copy.badge}
                 </span>
                 <p className="font-headline text-xs font-bold tracking-[0.04em]">

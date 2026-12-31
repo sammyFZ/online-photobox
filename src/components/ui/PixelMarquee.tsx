@@ -35,7 +35,7 @@ export function PixelMarquee() {
   return (
     <div
       aria-label="Sorotan fitur DuoSnap"
-      className="pixel-marquee-wrap overflow-hidden border-y-2 border-border-strong bg-secondary py-2.5"
+      className="pixel-marquee-wrap overflow-hidden border-y-2 border-border-strong bg-secondary py-3"
     >
       <div className="animate-pixel-marquee">
         <MarqueeTrack />

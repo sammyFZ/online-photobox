@@ -51,13 +51,13 @@ export function CameraControls({
   return (
     <div className="space-y-3">
       {/* Baris 1: Toggle Mirror, Ganti Kamera, & Ulangi Pose Terakhir */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <button
           type="button"
           disabled={isBusy}
           onClick={onToggleMirror}
           aria-pressed={transforms.mirror}
-          className={`btn-arcade inline-flex min-h-[44px] items-center gap-2 px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] shadow-pixel-sm ${
+          className={`btn-arcade inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] shadow-pixel-sm ${
             transforms.mirror
               ? "bg-secondary text-on-secondary"
               : "bg-surface-elevated text-on-surface"
@@ -78,7 +78,7 @@ export function CameraControls({
             type="button"
             disabled={isBusy}
             onClick={onSwitchCamera}
-            className="btn-arcade inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm"
+            className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm"
           >
             <Image
               src="/icons/pixel/swap.svg"
@@ -95,7 +95,7 @@ export function CameraControls({
           <button
             type="button"
             onClick={onRetakeLastPose}
-            className="btn-arcade inline-flex min-h-[44px] items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-pink"
+            className="btn-arcade col-span-2 inline-flex min-h-11 items-center justify-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-pink sm:col-span-1"
           >
             <Image
               src="/icons/pixel/retake.svg"
@@ -111,8 +111,8 @@ export function CameraControls({
 
       {/* Baris 2: Slider Zoom + Tombol Aksi Utama (1 Pose / Lanjut Langkah 3) */}
       <div className="flex flex-col gap-3 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex min-h-[44px] flex-1 items-center gap-3 border-2 border-border-strong bg-surface px-3 py-2">
-          <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface">
+        <label className="flex min-h-11 flex-1 items-center gap-3 border-2 border-border-strong bg-surface px-3 py-2">
+          <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
             ZOOM
           </span>
           <input

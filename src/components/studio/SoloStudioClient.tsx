@@ -1560,11 +1560,11 @@ export function SoloStudioClient() {
         hideFloatingIsland
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-2.5 pb-12 sm:px-6 sm:pt-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-8 sm:px-6 sm:pt-4">
         {/* Bilah Header Studio: Mode Badge + Timer 05:00 + Aksi Keluar */}
-        <div className="mb-2.5 flex flex-col gap-2 sm:mb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:gap-2 sm:px-3 sm:py-1 sm:text-xs">
+        <div className="mb-3 flex flex-col gap-2 sm:mb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2">
+            <span className="inline-flex min-h-[32px] items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:min-h-[36px] sm:gap-2 sm:px-3 sm:py-1 sm:text-xs">
               <Image
                 src="/icons/pixel/user-solo.svg"
                 alt=""
@@ -1575,12 +1575,12 @@ export function SoloStudioClient() {
               <span>MODE SOLO</span>
             </span>
 
-            <span className="inline-flex min-h-[32px] items-center border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface shadow-pixel-sm sm:min-h-[36px] sm:px-2.5 sm:py-1 sm:text-xs">
+            <span className="inline-flex min-h-[32px] items-center border-2 border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-bold text-on-surface shadow-pixel-sm sm:min-h-[36px] sm:px-3 sm:py-1 sm:text-xs">
               {gridCols}×{gridRows} • {frameMeta.name}
             </span>
 
             {isDemoCamera ? (
-              <span className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-border-strong bg-tertiary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface sm:min-h-[36px] sm:px-2.5 sm:py-1">
+              <span className="inline-flex min-h-[32px] items-center gap-2 border-2 border-border-strong bg-tertiary-container px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface sm:min-h-[36px] sm:px-3 sm:py-1">
                 <span
                   aria-hidden="true"
                   className="inline-block h-2 w-2 border border-border-strong bg-tertiary"
@@ -1590,12 +1590,12 @@ export function SoloStudioClient() {
             ) : null}
           </div>
 
-          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-3">
             <SessionTimer remainingSec={sessionRemainingSec} />
             <button
               type="button"
               onClick={handleRequestLeave}
-              className="btn-arcade inline-flex min-h-[44px] shrink-0 items-center gap-1.5 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface shadow-pixel-pink sm:text-xs"
+              className="btn-arcade inline-flex min-h-11 shrink-0 items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-pink sm:text-xs"
             >
               <span>← Keluar Studio</span>
             </button>
@@ -1603,7 +1603,7 @@ export function SoloStudioClient() {
         </div>
 
         {/* Indikator 4 Langkah Baku (transisi sliding layoutId 2 -> 3) */}
-        <BoothStepper activeStep={activeStep} className="mb-3 sm:mb-4" />
+        <BoothStepper activeStep={activeStep} className="mb-3" />
 
         {/* Area Kerja Dinamis: Transisi Halus Langkah 2 <-> Langkah 3 */}
         <AnimatePresence mode="wait" initial={false}>
@@ -1631,15 +1631,15 @@ export function SoloStudioClient() {
                   title="KAMERA_SOLO.EXE"
                   liveLed={isTakingPhoto}
                   rightSlot={
-                    <span className="border-2 border-border-strong bg-primary-container px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface">
+                    <span className="border-2 border-border-strong bg-primary-container px-2 py-1 font-mono text-xs font-bold text-on-surface">
                       POSE {Math.min(capturedCount + 1, totalPoses)}/{totalPoses}
                     </span>
                   }
-                  bodyClassName="bg-surface-elevated p-4 sm:p-5"
+                  bodyClassName="bg-surface-elevated p-3 sm:p-4"
                 >
-                  <div className="space-y-3.5">
-                    {/* Viewfinder Kanvas 4:3 — Kamera asli pakai <video> native 60fps tanpa beban AI */}
-                    <div className="relative mx-auto aspect-[4/3] w-full max-w-[540px] overflow-hidden border-2 border-border-strong bg-on-surface shadow-pixel-sm">
+                  <div className="space-y-3">
+                    {/* Viewfinder Kanvas 4:3 — ukuran desktop dirapatkan agar kamera + shutter muat di 1280×800 */}
+                    <div className="relative mx-auto aspect-[4/3] w-full max-w-[440px] overflow-hidden border-2 border-border-strong bg-on-surface shadow-pixel-sm xl:max-w-[460px]">
                       {isDemoCamera ? (
                         <canvas
                           ref={viewfinderCanvasRef}
@@ -1663,8 +1663,8 @@ export function SoloStudioClient() {
                       )}
 
                       {/* HUD Pojok Kiri Atas (tenang saat idle, berkedip hidup saat take foto) */}
-                      <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-surface-elevated/95 px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+                      <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated/95 px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
                           <span
                             aria-hidden="true"
                             className={`inline-block h-2 w-2 border border-border-strong bg-tertiary ${
@@ -1698,14 +1698,14 @@ export function SoloStudioClient() {
                             <button
                               type="button"
                               onClick={() => setCameraModalOpen(true)}
-                              className="btn-arcade min-h-[44px] bg-primary px-4 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-sm"
+                              className="btn-arcade min-h-11 bg-primary px-4 py-2 font-headline text-xs font-bold text-on-primary shadow-pixel-sm"
                             >
                               Aktifkan Kamera
                             </button>
                             <button
                               type="button"
                               onClick={handleUseDemoCamera}
-                              className="btn-arcade min-h-[44px] bg-secondary px-4 py-2 font-headline text-xs font-bold text-on-secondary shadow-pixel-sm"
+                              className="btn-arcade min-h-11 bg-secondary px-4 py-2 font-headline text-xs font-bold text-on-secondary shadow-pixel-sm"
                             >
                               Pakai Mode Demo
                             </button>

@@ -84,7 +84,7 @@ export function HeroJoinForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full max-w-[448px] flex-col gap-1.5 pt-1"
+      className="flex w-full max-w-md flex-col gap-2 pt-1"
     >
       <label
         htmlFor="hero-room-code"
@@ -103,7 +103,7 @@ export function HeroJoinForm() {
           placeholder="MASUKKAN KODE ROOM..."
           autoCapitalize="characters"
           autoComplete="off"
-          className="min-h-[44px] flex-1 border-2 border-border-strong bg-surface-elevated px-4 py-2.5 font-sans text-sm font-medium tracking-[0.05em] text-on-surface uppercase placeholder:text-on-surface-muted"
+          className="min-h-11 flex-1 border-2 border-border-strong bg-surface-elevated px-4 py-3 font-sans text-sm font-medium tracking-[0.05em] text-on-surface uppercase placeholder:text-on-surface-muted"
         />
         <PixelButton
           type="submit"

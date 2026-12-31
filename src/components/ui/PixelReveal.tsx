@@ -21,16 +21,16 @@ const INITIAL_BY_VARIANT: Record<
   PixelRevealVariant,
   { opacity: number; x?: number; y?: number; scale?: number }
 > = {
-  pop: { opacity: 0, y: 32, scale: 0.94 },
-  "step-up": { opacity: 0, y: 36, scale: 0.97 },
-  "slide-left": { opacity: 0, x: -34, y: 12 },
-  "slide-right": { opacity: 0, x: 34, y: 12 },
+  pop: { opacity: 0, y: 16, scale: 0.98 },
+  "step-up": { opacity: 0, y: 18, scale: 0.98 },
+  "slide-left": { opacity: 0, x: -18, y: 8 },
+  "slide-right": { opacity: 0, x: 18, y: 8 },
 };
 
 /**
  * Pembungkus scroll-reveal ekspresif bergaya 16-bit arcade berbasis Motion (`whileInView`).
- * Menggunakan spring arcade agar terasa hidup saat pengguna menggulir halaman,
- * dan otomatis meredam gerakan saat `prefers-reduced-motion` aktif.
+ * Memakai `amount: "some"` agar section yang sudah masuk viewport (termasuk above-the-fold)
+ * langsung tampil penuh tanpa tampak pudar.
  */
 export function PixelReveal({
   children,
@@ -42,7 +42,7 @@ export function PixelReveal({
     <motion.div
       initial={INITIAL_BY_VARIANT[variant]}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: "some" }}
       transition={{
         ...SPRING_SCROLL_REVEAL,
         delay: delayMs / 1000,

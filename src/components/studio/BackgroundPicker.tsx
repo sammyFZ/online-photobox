@@ -272,15 +272,16 @@ export function BackgroundPicker({
       {/* Kolom Kiri: Stage Pratinjau Strip Gabungan (murni viewport, sticky di desktop) */}
       <div className="lg:sticky lg:top-6 lg:col-span-5">
         <PixelWindow
-          title="PRATINJAU_HASIL.EXE"
+          title="PRATINJAU_HASIL"
+          chrome="panel"
           rightSlot={
-            <span className="border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-bold text-on-surface">
+            <span className="border-2 border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-bold text-on-surface">
               {gridCols}×{gridRows}
             </span>
           }
-          bodyClassName="bg-surface p-4 sm:p-5"
+          bodyClassName="bg-surface p-4 sm:p-6"
           footerSlot={
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-tinted px-4 py-2.5 font-mono text-[11px] text-on-surface-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-tinted px-4 py-3 font-mono text-xs text-on-surface-muted">
               <span>
                 Latar: <strong className="text-on-surface">{activeBgLabel}</strong>
               </span>
@@ -317,8 +318,8 @@ export function BackgroundPicker({
               ) : null}
             </motion.div>
 
-            <div className="mt-3 flex w-full flex-wrap items-center justify-between gap-1.5 border-2 border-border-strong bg-surface-elevated px-3 py-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-headline text-[10px] font-bold tracking-[0.04em] text-on-surface">
+            <div className="mt-3 flex w-full flex-wrap items-center justify-between gap-2 border-2 border-border-strong bg-surface-elevated px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface">
                 <Image
                   src="/icons/pixel/gif-play.svg"
                   alt=""
@@ -328,21 +329,21 @@ export function BackgroundPicker({
                 />
                 DUAL-GIF OTOMATIS
               </span>
-              <span className="font-mono text-[10px] text-on-surface-muted">
+              <span className="font-mono text-xs text-on-surface-muted">
                 {(gifConfig.highlightDurationMs / 1000).toFixed(1)}s •{" "}
                 {(gifConfig.liveStripDurationMs / 1000).toFixed(1)}s (≤ 5.0s)
               </span>
             </div>
 
             {!hasTransparency ? (
-              <div className="mt-4 w-full space-y-2.5 border-2 border-border-strong bg-secondary/35 p-3 text-xs leading-relaxed text-on-surface">
+              <div className="mt-4 w-full space-y-3 border-2 border-border-strong bg-secondary/35 p-3 text-xs leading-relaxed text-on-surface">
                 <div className="flex items-start gap-2">
                   <Image
                     src="/icons/pixel/alert.svg"
                     alt=""
                     width={16}
                     height={16}
-                    className="mt-0.5 h-4 w-4 shrink-0"
+                    className="mt-1 h-4 w-4 shrink-0"
                   />
                   <p>
                     Foto sedang memakai <strong>latar asli ruangan</strong>.
@@ -379,22 +380,22 @@ export function BackgroundPicker({
         <PixelWindow
           title="ATUR_LATAR.EXE"
           rightSlot={
-            <span className="border-2 border-border-strong bg-tertiary-container px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface">
+            <span className="border-2 border-border-strong bg-tertiary-container px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
               3 / 4
             </span>
           }
-          bodyClassName="bg-surface-elevated p-4 sm:p-5"
+          bodyClassName="bg-surface-elevated p-4 sm:p-6"
         >
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {/* Heading */}
             <div>
-              <span className="inline-block border-2 border-border-strong bg-secondary px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.08em] text-on-secondary">
+              <span className="inline-block border-2 border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.08em] text-on-secondary">
                 LATAR & FILTER GABUNGAN
               </span>
-              <h2 className="mt-1.5 font-headline text-lg leading-tight font-bold text-on-surface sm:text-xl">
+              <h2 className="mt-2 font-headline text-lg leading-tight font-bold text-on-surface sm:text-xl">
                 ATUR BACKGROUND GABUNGAN
               </h2>
-              <p className="mt-0.5 text-xs text-on-surface-muted sm:text-sm">
+              <p className="mt-1 text-xs text-on-surface-muted sm:text-sm">
                 Pilih latar belakang yang menyatu untuk seluruh pose strip PNG
                 dan sentuh dengan filter warna favorit.
               </p>
@@ -422,7 +423,7 @@ export function BackgroundPicker({
                   type="button"
                   disabled={isProcessing}
                   onClick={handleRandomBackground}
-                  className="btn-arcade inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 bg-secondary px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
+                  className="btn-arcade inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-secondary px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
                 >
                   <motion.span
                     aria-hidden="true"
@@ -457,7 +458,7 @@ export function BackgroundPicker({
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.16, ease: EASE_OUT }}
-                    className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-3"
                   >
                     {motifPresets.map((preset) => {
                       const isActive = bgValue === preset.id;
@@ -467,7 +468,7 @@ export function BackgroundPicker({
                           type="button"
                           onClick={() => handlePresetClick("motif", preset.id)}
                           aria-pressed={isActive}
-                          className={`btn-arcade relative flex min-h-[72px] flex-col items-start justify-between gap-1.5 overflow-hidden p-2 text-left ${
+                          className={`btn-arcade relative flex min-h-[72px] flex-col items-start justify-between gap-2 overflow-hidden p-2 text-left ${
                             isActive
                               ? "text-on-secondary shadow-pixel-sm"
                               : "bg-surface text-on-surface shadow-pixel-pink hover:bg-surface-tinted"
@@ -488,16 +489,16 @@ export function BackgroundPicker({
                               className="h-8 w-12 shrink-0 border-2 border-border-strong"
                             />
                             {isActive ? (
-                              <span className="border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[10px] font-bold text-primary">
+                              <span className="border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold text-primary">
                                 ✓ AKTIF
                               </span>
                             ) : null}
                           </div>
-                          <div className="relative z-10 flex flex-col items-start gap-0.5">
-                            <span className="font-headline text-[11px] leading-tight font-bold tracking-[0.04em]">
+                          <div className="relative z-10 flex flex-col items-start gap-1">
+                            <span className="font-headline text-xs leading-tight font-bold tracking-[0.04em]">
                               {preset.name}
                             </span>
-                            <span className="font-mono text-[10px] opacity-70">
+                            <span className="font-mono text-xs opacity-70">
                               Motif Arcade
                             </span>
                           </div>
@@ -512,7 +513,7 @@ export function BackgroundPicker({
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.16, ease: EASE_OUT }}
-                    className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-3"
                   >
                     {solidPresets.map((preset) => {
                       const isActive = bgValue === preset.id;
@@ -522,7 +523,7 @@ export function BackgroundPicker({
                           type="button"
                           onClick={() => handlePresetClick("solid", preset.id)}
                           aria-pressed={isActive}
-                          className={`btn-arcade relative flex min-h-[72px] flex-col items-start justify-between gap-1.5 overflow-hidden p-2 text-left ${
+                          className={`btn-arcade relative flex min-h-[72px] flex-col items-start justify-between gap-2 overflow-hidden p-2 text-left ${
                             isActive
                               ? "text-on-secondary shadow-pixel-sm"
                               : "bg-surface text-on-surface shadow-pixel-pink hover:bg-surface-tinted"
@@ -543,16 +544,16 @@ export function BackgroundPicker({
                               className="h-8 w-12 shrink-0 border-2 border-border-strong"
                             />
                             {isActive ? (
-                              <span className="border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[10px] font-bold text-primary">
+                              <span className="border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold text-primary">
                                 ✓ AKTIF
                               </span>
                             ) : null}
                           </div>
-                          <div className="relative z-10 flex flex-col items-start gap-0.5">
-                            <span className="font-headline text-[11px] leading-tight font-bold tracking-[0.04em]">
+                          <div className="relative z-10 flex flex-col items-start gap-1">
+                            <span className="font-headline text-xs leading-tight font-bold tracking-[0.04em]">
                               {preset.name}
                             </span>
-                            <span className="font-mono text-[10px] opacity-75">
+                            <span className="font-mono text-xs opacity-75">
                               {preset.previewHex}
                             </span>
                           </div>
@@ -609,13 +610,13 @@ export function BackgroundPicker({
                           }
                           placeholder="#FF9EC4"
                           maxLength={7}
-                          className="min-h-[44px] w-full border-2 border-border-strong bg-surface-elevated px-3 font-mono text-sm font-bold text-on-surface uppercase focus:outline-2 focus:outline-primary"
+                          className="min-h-11 w-full border-2 border-border-strong bg-surface-elevated px-3 font-mono text-sm font-bold text-on-surface uppercase focus:outline-2 focus:outline-primary"
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-on-surface-muted">
+                      <span className="font-mono text-xs text-on-surface-muted">
                         Cepat:
                       </span>
                       {QUICK_CUSTOM_HEX.map((hex) => (
@@ -656,7 +657,7 @@ export function BackgroundPicker({
                         onSelectFilter(item.id);
                         setFlashTick((t) => t + 1);
                       }}
-                      className={`relative min-h-[44px] cursor-pointer border-2 border-border-strong px-2.5 py-2 font-headline text-[11px] font-bold tracking-[0.05em] transition-colors ${
+                      className={`relative min-h-11 cursor-pointer border-2 border-border-strong px-3 py-2 font-headline text-xs font-bold tracking-[0.05em] transition-colors ${
                         isActive
                           ? "text-on-secondary shadow-pixel-sm"
                           : "bg-surface text-on-surface hover:bg-surface-tinted"
@@ -678,7 +679,7 @@ export function BackgroundPicker({
             </div>
 
             {/* 4. Tombol Aksi Bawah */}
-            <div className="flex flex-col-reverse gap-2.5 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
               <PixelButton
                 variant="secondary"
                 disabled={isProcessing}

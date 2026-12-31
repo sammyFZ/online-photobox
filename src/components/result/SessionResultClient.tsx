@@ -347,7 +347,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
 
         {loading ? (
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-6">
-            <div className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-3.5 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
+            <div className="inline-flex items-center gap-2 border-2 border-border-strong bg-surface-elevated px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm">
               <span
                 aria-hidden="true"
                 className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-tertiary"
@@ -355,10 +355,10 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
               <span>MEMUAT CETAKAN &amp; DUAL-GIF...</span>
             </div>
             <div className="flex h-[320px] w-[260px] flex-col items-center justify-center gap-2 border-2 border-border-strong bg-surface-elevated p-4 text-center shadow-pixel-md">
-              <span className="font-mono text-[11px] font-bold text-on-surface-muted">
+              <span className="font-mono text-xs font-bold text-on-surface-muted">
                 DUOSNAP_PRINTER.EXE
               </span>
-              <span className="font-mono text-[10px] text-on-surface-muted">
+              <span className="font-mono text-xs text-on-surface-muted">
                 Mengambil media HD dari penyimpanan...
               </span>
             </div>
@@ -371,16 +371,16 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
             onRetry={() => void loadSession()}
           />
         ) : (
-          <div className="flex flex-col items-center gap-3.5 sm:gap-4">
+          <div className="flex flex-col items-center gap-4 sm:gap-4">
             {/* 1. Decoration Header: Ringkas, Selebratif & Centered (Fade only) */}
             <motion.header
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.26, ease: EASE_OUT }}
-              className="flex flex-col items-center gap-2.5 text-center"
+              className="flex flex-col items-center gap-3 text-center"
             >
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:text-[11px]">
+                <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm sm:text-xs">
                   <Image
                     src={
                       session.mode === "duo"
@@ -404,7 +404,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
 
                 {expiryBadge ? (
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 font-headline text-[10px] font-bold tracking-[0.06em] sm:text-[11px] ${expiryBadge.className}`}
+                    className={`inline-flex items-center gap-2 px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] sm:text-xs ${expiryBadge.className}`}
                   >
                     <Image
                       src="/icons/pixel/clock-7d.svg"
@@ -418,12 +418,12 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                   </span>
                 ) : null}
 
-                <span className="inline-flex items-center border-2 border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[10px] font-bold text-on-surface sm:text-[11px]">
+                <span className="inline-flex items-center border-2 border-border-strong bg-surface-elevated px-2 py-1 font-mono text-xs font-bold text-on-surface sm:text-xs">
                   {formatShortDateId(session.createdAt)}
                 </span>
               </div>
 
-              <h1 className="font-headline text-[22px] leading-tight font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+              <h1 className="font-headline text-2xl leading-tight font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
                 CETAKAN KAMU SUDAH SIAP!
               </h1>
 
@@ -462,7 +462,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
               className="w-full max-w-2xl space-y-3"
             >
               {/* Main Command Bar */}
-              <div className="flex flex-col gap-2.5 border-2 border-border-strong bg-surface-elevated p-3 shadow-pixel-md sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 border-2 border-border-strong bg-surface-elevated p-3 shadow-pixel-md sm:flex-row sm:items-center">
                 {/* Primary Contextual Download Button dengan animated icon swap (Jakub) */}
                 <PixelButton
                   variant="primary"
@@ -538,7 +538,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                     aria-expanded={shareTrayOpen}
                     aria-controls="result-share-tray"
                     onClick={() => setShareTrayOpen((prev) => !prev)}
-                    className={`btn-arcade inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 px-3.5 py-2 font-headline text-xs font-bold tracking-[0.05em] shadow-pixel-sm ${
+                    className={`btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 px-4 py-2 font-headline text-xs font-bold tracking-[0.05em] shadow-pixel-sm ${
                       shareTrayOpen
                         ? "bg-secondary text-on-secondary"
                         : "bg-tertiary-container text-on-surface"
@@ -558,7 +558,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                   <button
                     type="button"
                     onClick={() => setQrModalOpen(true)}
-                    className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 bg-secondary px-3.5 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-secondary shadow-pixel-sm"
+                    className="btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 bg-secondary px-4 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-secondary shadow-pixel-sm"
                   >
                     <Image
                       src="/icons/pixel/qr.svg"
@@ -607,7 +607,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                     }
                     transition={TRANSITION_OVERLAY_ENTER}
                     style={{ transformOrigin: "top center" }}
-                    className="space-y-3.5 border-2 border-border-strong bg-surface-elevated p-4 shadow-pixel-md"
+                    className="space-y-4 border-2 border-border-strong bg-surface-elevated p-4 shadow-pixel-md"
                   >
                     {/* Baris 1: Copy Link dengan animated copy -> check */}
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -618,7 +618,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                         value={preferredShareUrl}
                         onFocus={(e) => e.currentTarget.select()}
                         aria-label="Tautan bagikan hasil foto"
-                        className="min-h-[44px] w-full flex-1 border-2 border-border-strong bg-surface px-3 font-mono text-xs font-semibold text-on-surface focus:outline-2 focus:outline-primary"
+                        className="min-h-11 w-full flex-1 border-2 border-border-strong bg-surface px-3 font-mono text-xs font-semibold text-on-surface focus:outline-2 focus:outline-primary"
                       />
                       <PixelButton
                         variant="secondary"
@@ -702,7 +702,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                         })}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-arcade inline-flex min-h-[44px] items-center justify-center gap-2 bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm"
+                        className="btn-arcade inline-flex min-h-11 items-center justify-center gap-2 bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm"
                       >
                         <Image
                           src="/icons/pixel/spark.svg"
@@ -734,7 +734,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
 
                     {/* Baris 3: Akses Cepat Unduh Semua 3 Format */}
                     <div className="border-t-2 border-dashed border-border-subtle pt-3">
-                      <p className="mb-2 font-headline text-[10px] font-bold tracking-[0.06em] text-on-surface-muted">
+                      <p className="mb-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
                         UNDUH LANGSUNG SEMUA FORMAT:
                       </p>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -744,7 +744,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                             type="button"
                             disabled={downloadingFormat !== null}
                             onClick={() => void handleDownloadMedia(item.id)}
-                            className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 bg-surface px-2.5 py-1.5 font-headline text-[10px] font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm disabled:opacity-50"
+                            className="btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 bg-surface px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm disabled:opacity-50"
                           >
                             <Image
                               src={
@@ -772,8 +772,8 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
               {/* 4. Calm Utility Strip: Claim Riwayat Akun + Foto Lagi */}
               <div className="flex flex-col gap-3 pt-1">
                 {session.canClaim || claimedSuccess ? (
-                  <div className="flex flex-col gap-2.5 border-2 border-dashed border-border-strong bg-surface-tinted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex flex-col gap-3 border-2 border-dashed border-border-strong bg-surface-tinted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
                       <span
                         className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-border-strong ${
                           claimedSuccess
@@ -797,7 +797,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                       <p className="text-xs leading-snug font-medium text-on-surface">
                         {claimedSuccess ? (
                           <>
-                            <strong className="font-headline text-[11px]">
+                            <strong className="font-headline text-xs">
                               TERSIMPAN DI RIWAYAT AKUN
                             </strong>{" "}
                             — aktif 7 hari di semua perangkat.
@@ -834,7 +834,7 @@ export function SessionResultClient({ sessionId }: SessionResultClientProps) {
                 ) : null}
 
                 {/* Footer Action Links */}
-                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                   <PixelButton href="/create" variant="secondary" size="sm">
                     <Image
                       src="/icons/pixel/camera.svg"

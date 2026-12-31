@@ -76,12 +76,12 @@ export function HistorySessionCard({
       className="pixel-card-lift flex flex-col border-2 border-border-strong bg-surface-elevated shadow-pixel-md"
     >
       {/* Top Window Chrome Bar */}
-      <header className="flex min-h-[38px] items-center justify-between gap-2 border-b-2 border-border-strong bg-surface-chrome px-3.5 py-1.5">
+      <header className="flex min-h-[38px] items-center justify-between gap-2 border-b-2 border-border-strong bg-surface-chrome px-4 py-2">
         <span className="truncate font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
           {headerLabel}
         </span>
         <span
-          className={`shrink-0 px-1.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.06em] ${expiryMeta.className}`}
+          className={`shrink-0 px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] ${expiryMeta.className}`}
         >
           {expiryMeta.label}
         </span>
@@ -93,7 +93,7 @@ export function HistorySessionCard({
         className="bg-pixel-checker group flex h-[244px] items-center justify-center p-4"
       >
         {!imgFailed && session.thumbnailUrl ? (
-          <div className="relative flex h-[212px] w-[212px] items-center justify-center overflow-hidden border-2 border-border-strong bg-surface-elevated p-1.5 shadow-pixel-sm transition-transform duration-150 group-hover:-translate-y-0.5">
+          <div className="relative flex h-[212px] w-[212px] items-center justify-center overflow-hidden border-2 border-border-strong bg-surface-elevated p-2 shadow-pixel-sm transition-transform duration-150 group-hover:-translate-y-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={session.thumbnailUrl}
@@ -119,7 +119,7 @@ export function HistorySessionCard({
       {/* Bottom Info & Action Row */}
       <div className="flex flex-1 flex-col justify-between gap-4 border-t-2 border-border-strong bg-surface-elevated p-4">
         <div className="space-y-1">
-          <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface">
+          <h2 className="font-headline text-lg leading-[1.25] text-on-surface">
             {cardTitle}
           </h2>
           <p
@@ -136,7 +136,7 @@ export function HistorySessionCard({
         <div className="flex items-center gap-2">
           <Link
             href={`/s/${session.id}`}
-            className="btn-arcade inline-flex min-h-[44px] flex-1 items-center justify-center bg-secondary px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
+            className="btn-arcade inline-flex min-h-11 flex-1 items-center justify-center bg-secondary px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary shadow-pixel-sm"
           >
             Buka Hasil →
           </Link>
@@ -145,7 +145,7 @@ export function HistorySessionCard({
             type="button"
             onClick={handleCopyLink}
             aria-label={`Salin tautan hasil ${headerLabel}`}
-            className={`btn-arcade inline-flex min-h-[44px] min-w-[78px] items-center justify-center gap-1 px-2.5 py-2 font-headline text-xs font-bold tracking-[0.06em] ${
+            className={`btn-arcade inline-flex min-h-11 min-w-[78px] items-center justify-center gap-1 px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] ${
               copied
                 ? "bg-tertiary-container text-on-surface"
                 : "bg-surface-elevated text-on-surface"
@@ -181,7 +181,7 @@ export function HistorySessionCard({
             onClick={() => onRequestDelete(session)}
             aria-label={`Hapus sesi ${headerLabel}`}
             title="Hapus sesi ini"
-            className="btn-arcade inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center bg-surface px-2 hover:bg-error-container"
+            className="btn-arcade inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center bg-surface px-2 hover:bg-error-container"
           >
             <Image
               src="/icons/pixel/trash.svg"

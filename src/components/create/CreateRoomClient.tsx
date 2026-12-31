@@ -278,7 +278,7 @@ export function CreateRoomClient() {
   const pageSliceKey = `${paginated.page}-${gridFilter}-${categoryFilter}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:py-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:py-6">
       {/* Page Heading + Animated Room Code / Solo Pill */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -287,10 +287,10 @@ export function CreateRoomClient() {
         className="flex flex-col items-start justify-between gap-3 border-b-2 border-dashed border-border-subtle pb-3 lg:flex-row lg:items-end"
       >
         <div className="max-w-2xl space-y-1">
-          <span className="inline-block border-2 border-border-strong bg-secondary px-2.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+          <span className="inline-block border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
             SOLO &amp; DUO • PERSIAPAN SESI
           </span>
-          <h1 className="font-headline text-[22px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[26px]">
+          <h1 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
             BUAT ROOM &amp; PILIH FRAME
           </h1>
           <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -322,7 +322,7 @@ export function CreateRoomClient() {
                   <button
                     type="button"
                     onClick={handleCopyRoomCode}
-                    className="btn-arcade min-h-[44px] bg-secondary px-3.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
+                    className="btn-arcade min-h-11 bg-secondary px-4 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary"
                   >
                     SALIN
                   </button>
@@ -334,7 +334,7 @@ export function CreateRoomClient() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.15, ease: EASE_OUT }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center border-2 border-border-strong bg-surface-elevated px-3.5 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface-muted shadow-pixel-sm sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center border-2 border-border-strong bg-surface-elevated px-4 py-2 font-headline text-xs font-bold tracking-[0.05em] text-on-surface-muted shadow-pixel-sm sm:w-auto"
                 >
                   KODE ROOM: OTOMATIS SAAT MASUK
                 </motion.div>
@@ -346,7 +346,7 @@ export function CreateRoomClient() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15, ease: EASE_OUT }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center border-2 border-border-strong bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center border-2 border-border-strong bg-tertiary-container px-4 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm sm:w-auto"
               >
                 MODE SOLO • TANPA KODE ROOM
               </motion.div>
@@ -383,7 +383,7 @@ export function CreateRoomClient() {
               type="button"
               aria-pressed={storeMode === "duo"}
               onClick={() => handleSelectMode("duo")}
-              className="relative min-h-[44px] cursor-pointer px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
+              className="relative min-h-11 cursor-pointer px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
             >
               {storeMode === "duo" ? (
                 <motion.span
@@ -393,13 +393,13 @@ export function CreateRoomClient() {
                   className="absolute inset-0 bg-secondary"
                 />
               ) : null}
-              <span className="relative z-10">MODE: DUO (2 ORANG)</span>
+              <span className="relative z-10 whitespace-nowrap">DUO (2 ORANG)</span>
             </button>
             <button
               type="button"
               aria-pressed={storeMode === "solo"}
               onClick={() => handleSelectMode("solo")}
-              className="relative min-h-[44px] cursor-pointer border-l-2 border-border-strong px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
+              className="relative min-h-11 cursor-pointer border-l-2 border-border-strong px-3 py-2 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface"
             >
               {storeMode === "solo" ? (
                 <motion.span
@@ -409,15 +409,15 @@ export function CreateRoomClient() {
                   className="absolute inset-0 bg-secondary"
                 />
               ) : null}
-              <span className="relative z-10">MODE: SOLO (1 ORANG)</span>
+              <span className="relative z-10 whitespace-nowrap">SOLO (1 ORANG)</span>
             </button>
           </div>
 
           <PixelWindow
-            title="PRATINJAU_FRAME.EXE"
-            showCursor
+            title="PRATINJAU_FRAME"
+            chrome="panel"
             rightSlot={
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -425,11 +425,11 @@ export function CreateRoomClient() {
                       prev === "photos" ? "placeholders" : "photos",
                     )
                   }
-                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-0.5 font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
+                  className="cursor-pointer border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.05em] text-on-surface hover:bg-surface-tinted"
                 >
                   {previewMode === "photos" ? "GRID" : "FOTO"}
                 </button>
-                <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+                <span className="border border-border-strong bg-secondary px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                   {storeCols}×{storeRows}
                 </span>
               </div>
@@ -493,7 +493,7 @@ export function CreateRoomClient() {
           <div className="space-y-3 border-b-2 border-border-strong bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-headline text-[18px] leading-[1.25] text-on-surface sm:text-[20px]">
+                <h2 className="font-headline text-lg leading-[1.25] text-on-surface sm:text-xl">
                   PILIH FRAME ROOM
                 </h2>
                 <p className="text-xs font-medium text-on-surface-muted">
@@ -504,7 +504,7 @@ export function CreateRoomClient() {
               <button
                 type="button"
                 onClick={handleRandomizeCombination}
-                className="btn-arcade inline-flex min-h-[44px] items-center gap-1.5 bg-primary-container px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container shadow-pixel-sm"
+                className="btn-arcade inline-flex min-h-11 items-center gap-2 bg-primary-container px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container shadow-pixel-sm"
               >
                 <Image
                   src="/icons/pixel/spark-star.svg"
@@ -517,7 +517,7 @@ export function CreateRoomClient() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <PixelSelect
                 id="filter-grid-size"
                 ariaLabel="Filter ukuran grid"
@@ -567,7 +567,7 @@ export function CreateRoomClient() {
                         setStoreGrid(combo.grid.cols, combo.grid.rows);
                         setStoreFrame(combo.frame.id);
                       }}
-                      className={`btn-arcade pixel-card-lift relative flex min-h-[78px] w-full items-center gap-3 bg-surface-elevated p-2.5 text-left ${
+                      className={`btn-arcade pixel-card-lift relative flex min-h-[78px] w-full items-center gap-3 bg-surface-elevated p-3 text-left ${
                         isSelected ? "shadow-pixel-md" : ""
                       }`}
                     >
@@ -587,12 +587,12 @@ export function CreateRoomClient() {
                         className="relative z-10 w-15 shrink-0"
                       />
 
-                      <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-start justify-between gap-1.5">
-                          <span className="font-headline text-[11px] leading-snug font-bold tracking-[0.04em] text-on-surface">
+                      <div className="relative z-10 min-w-0 flex-1 space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-headline text-xs leading-snug font-bold tracking-[0.04em] text-on-surface">
                             {combo.frame.name}
                           </span>
-                          <span className="shrink-0 border border-border-strong bg-surface-elevated px-1.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface">
+                          <span className="shrink-0 border border-border-strong bg-surface-elevated px-2 py-1 font-headline text-xs font-bold tracking-[0.05em] text-on-surface">
                             {combo.grid.cols}×{combo.grid.rows}
                           </span>
                         </div>
@@ -610,7 +610,7 @@ export function CreateRoomClient() {
                             initial={{ opacity: 0, x: -4 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={SPRING_PLAYFUL}
-                            className="pt-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface"
+                            className="pt-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface"
                           >
                             ✓ DIPILIH
                           </motion.p>
@@ -624,7 +624,7 @@ export function CreateRoomClient() {
           </div>
 
           {/* Arcade Stage Pagination Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-border-strong bg-surface-elevated px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-border-strong bg-surface-elevated px-4 py-3">
             <div
               role="navigation"
               aria-label="Halaman pilihan frame"
@@ -640,7 +640,7 @@ export function CreateRoomClient() {
                     aria-current={isCurrent ? "page" : undefined}
                     aria-label={`Halaman ${num}`}
                     onClick={() => handleGoToPage(num)}
-                    className="relative inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
+                    className="relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
                   >
                     {isCurrent ? (
                       <motion.span
@@ -656,12 +656,12 @@ export function CreateRoomClient() {
               })}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={!paginated.hasPrev}
                 onClick={() => handleGoToPage(Math.max(1, paginated.page - 1))}
-                className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
+                className="btn-arcade min-h-11 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
               >
                 ← Prev
               </button>
@@ -673,7 +673,7 @@ export function CreateRoomClient() {
                     Math.min(paginated.totalPages, paginated.page + 1),
                   )
                 }
-                className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
+                className="btn-arcade min-h-11 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
               >
                 Next →
               </button>

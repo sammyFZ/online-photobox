@@ -63,13 +63,13 @@ export function DuoControlsBar({
   return (
     <div className="space-y-3">
       {/* Baris 1: Kontrol Kamera Pribadi + Tukar Posisi & Ulangi (Host) */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <button
           type="button"
           disabled={isBusy}
           onClick={onToggleMirror}
           aria-pressed={transforms.mirror}
-          className={`btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] shadow-pixel-sm disabled:opacity-50 ${
+          className={`btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] shadow-pixel-sm disabled:opacity-50 ${
             transforms.mirror
               ? "bg-secondary text-on-secondary"
               : "bg-surface-elevated text-on-surface"
@@ -92,7 +92,7 @@ export function DuoControlsBar({
             disabled={isBusy}
             onClick={onSwapPositions}
             aria-pressed={transforms.swapPositions}
-            className={`btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] shadow-pixel-sm disabled:opacity-50 ${
+            className={`btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] shadow-pixel-sm disabled:opacity-50 ${
               transforms.swapPositions
                 ? "bg-tertiary-container text-on-surface"
                 : "bg-surface-elevated text-on-surface"
@@ -115,7 +115,9 @@ export function DuoControlsBar({
             type="button"
             disabled={isBusy}
             onClick={onSwitchCamera}
-            className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-sm disabled:opacity-50"
+            className={`btn-arcade inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-sm disabled:opacity-50 ${
+              isHost ? "col-span-2 sm:col-span-1" : ""
+            }`}
           >
             <Image
               src="/icons/pixel/camera.svg"
@@ -133,7 +135,7 @@ export function DuoControlsBar({
           <button
             type="button"
             onClick={onRetakeLastPose}
-            className="btn-arcade inline-flex min-h-[44px] cursor-pointer items-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface shadow-pixel-pink"
+            className="btn-arcade col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.04em] text-on-surface shadow-pixel-pink sm:col-span-1"
           >
             <Image
               src="/icons/pixel/retake.svg"
@@ -150,8 +152,8 @@ export function DuoControlsBar({
 
       {/* Baris 2: Slider Zoom + Tombol Aksi Utama Host / Status Tamu */}
       <div className="flex flex-col gap-3 border-t-2 border-dashed border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex min-h-[44px] flex-1 items-center gap-3 border-2 border-border-strong bg-surface px-3 py-2">
-          <span className="shrink-0 font-headline text-[11px] font-bold tracking-[0.06em] text-on-surface">
+        <label className="flex min-h-11 flex-1 items-center gap-3 border-2 border-border-strong bg-surface px-3 py-2">
+          <span className="shrink-0 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
             ZOOM
           </span>
           <input
@@ -207,7 +209,7 @@ export function DuoControlsBar({
             )}
           </div>
         ) : (
-          <div className="flex min-h-[44px] items-center justify-center gap-2 border-2 border-border-strong bg-surface-tinted px-3.5 py-2 text-center">
+          <div className="flex min-h-11 items-center justify-center gap-2 border-2 border-border-strong bg-surface-tinted px-4 py-2 text-center">
             <Image
               src="/icons/pixel/camera.svg"
               alt=""
@@ -216,7 +218,7 @@ export function DuoControlsBar({
               aria-hidden="true"
               className="h-4 w-4 shrink-0"
             />
-            <span className="font-headline text-[10px] font-bold tracking-[0.05em] text-on-surface sm:text-[11px]">
+            <span className="font-headline text-xs font-bold tracking-[0.05em] text-on-surface sm:text-xs">
               {isBusy
                 ? "BERSIAP! HOST SEDANG MENJEPRET..."
                 : peerConnected

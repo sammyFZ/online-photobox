@@ -23,7 +23,7 @@ export function AuthRequiredModal({ open, onClose }: AuthRequiredModalProps) {
       title="AKSES_RIWAYAT.EXE"
       onClose={onClose}
     >
-      <div className="flex flex-col items-center gap-5 text-center">
+      <div className="flex flex-col items-center gap-6 text-center">
         {/* Pixel Lock Badge dengan micro lock-jiggle saat modal muncul */}
         <motion.div
           initial={{ scale: 0.92, rotate: -4 }}
@@ -44,10 +44,10 @@ export function AuthRequiredModal({ open, onClose }: AuthRequiredModalProps) {
         </motion.div>
 
         <div className="space-y-2">
-          <span className="inline-block border-2 border-border-strong bg-primary-container px-2.5 py-0.5 font-headline text-[11px] font-bold tracking-[0.06em] text-on-primary-container">
+          <span className="inline-block border-2 border-border-strong bg-primary-container px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-primary-container">
             KHUSUS AKUN TERDAFTAR
           </span>
-          <h2 className="font-headline text-[20px] leading-[1.2] font-bold text-on-surface sm:text-[22px]">
+          <h2 className="font-headline text-xl leading-[1.2] font-bold text-on-surface sm:text-2xl">
             RIWAYAT BELUM BISA DIBUKA
           </h2>
           <p className="mx-auto max-w-md text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -55,7 +55,7 @@ export function AuthRequiredModal({ open, onClose }: AuthRequiredModalProps) {
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+        <div className="flex w-full flex-col gap-3 sm:flex-row">
           <PixelButton
             href="/login?next=%2Fhistory"
             variant="primary"
@@ -74,18 +74,18 @@ export function AuthRequiredModal({ open, onClose }: AuthRequiredModalProps) {
           </PixelButton>
         </div>
 
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-border-subtle pt-3.5 text-xs">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-border-subtle pt-4 text-xs">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[36px] cursor-pointer items-center font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface-muted hover:text-on-surface"
+            className="inline-flex min-h-11 cursor-pointer items-center font-headline text-xs font-bold tracking-[0.04em] text-on-surface-muted hover:text-on-surface"
           >
             ← Tetap di Halaman Ini
           </button>
           <a
             href="/create"
             onClick={onClose}
-            className="inline-flex min-h-[36px] items-center font-headline text-[11px] font-bold tracking-[0.05em] text-primary underline decoration-2 underline-offset-4 hover:text-primary-hover"
+            className="inline-flex min-h-11 items-center font-headline text-xs font-bold tracking-[0.04em] text-primary underline decoration-2 underline-offset-4 hover:text-primary-hover"
           >
             Foto sebagai Tamu →
           </a>

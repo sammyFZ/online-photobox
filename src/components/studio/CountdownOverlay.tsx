@@ -44,13 +44,13 @@ export function CountdownOverlay({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: EASE_OUT }}
-            className="absolute top-3 right-3 flex items-center gap-2 border-2 border-border-strong bg-error px-2.5 py-1 text-on-error shadow-pixel-sm"
+            className="absolute top-3 right-3 flex items-center gap-2 border-2 border-border-strong bg-error px-3 py-1 text-on-error shadow-pixel-sm"
           >
             <span
               aria-hidden="true"
               className="animate-arcade-led inline-block h-2.5 w-2.5 border border-border-strong bg-secondary"
             />
-            <span className="font-headline text-[11px] font-bold tracking-[0.08em]">
+            <span className="font-headline text-xs font-bold tracking-[0.08em]">
               REC GIF
             </span>
           </motion.div>
@@ -89,7 +89,7 @@ export function CountdownOverlay({
             >
               {countdownValue}
             </span>
-            <span className="mt-2 border-2 border-border-strong bg-on-surface px-3 py-1 font-headline text-[11px] font-bold tracking-[0.08em] text-secondary shadow-pixel-sm">
+            <span className="mt-2 border-2 border-border-strong bg-on-surface px-3 py-1 font-headline text-xs font-bold tracking-[0.08em] text-secondary shadow-pixel-sm">
               SIAP POSE {activePoseNumber} / {totalPoses}
             </span>
           </motion.div>

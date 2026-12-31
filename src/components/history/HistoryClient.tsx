@@ -174,26 +174,26 @@ export function HistoryClient() {
 
   if (status === "loading") {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
         <HistorySkeletonGrid />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
       {/* Page Heading & Active Account Badge */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: EASE_OUT }}
-        className="flex flex-col items-start justify-between gap-5 border-b-2 border-dashed border-border-subtle pb-6 lg:flex-row lg:items-end"
+        className="flex flex-col items-start justify-between gap-6 border-b-2 border-dashed border-border-subtle pb-6 lg:flex-row lg:items-end"
       >
         <div className="max-w-2xl space-y-2">
-          <span className="inline-block border-2 border-border-strong bg-tertiary-container px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
+          <span className="inline-block border-2 border-border-strong bg-tertiary-container px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
             PENYIMPANAN AKUN • AKTIF 7 HARI
           </span>
-          <h1 className="font-headline text-[24px] leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-[28px]">
+          <h1 className="font-headline text-2xl leading-[1.2] font-bold tracking-[-0.01em] text-on-surface sm:text-3xl">
             RIWAYAT PHOTO STRIP &amp; GIF
           </h1>
           <p className="text-sm leading-relaxed font-medium text-on-surface-muted">
@@ -203,11 +203,11 @@ export function HistoryClient() {
 
         {/* Logged-in Account Badge (opsi Keluar kini terpusat di dropdown akun Navbar) */}
         {status === "ready" && user ? (
-          <div className="flex w-full flex-col items-start gap-1.5 sm:w-auto lg:items-end">
+          <div className="flex w-full flex-col items-start gap-2 sm:w-auto lg:items-end">
             <span className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface-muted">
               AKUN AKTIF:
             </span>
-            <div className="inline-flex min-h-[44px] w-full max-w-full items-center gap-2 border-2 border-border-strong bg-secondary px-3.5 py-2 shadow-pixel-sm sm:w-auto">
+            <div className="inline-flex min-h-11 w-full max-w-full items-center gap-2 border-2 border-border-strong bg-secondary px-4 py-2 shadow-pixel-sm sm:w-auto">
               <span
                 aria-hidden="true"
                 className="inline-block h-2.5 w-2.5 shrink-0 border border-border-strong bg-tertiary"
@@ -259,8 +259,8 @@ export function HistoryClient() {
             aria-label="Ringkasan penyimpanan dan filter"
             className="flex flex-col items-start justify-between gap-4 border-2 border-border-strong bg-surface-elevated p-4 shadow-pixel-sm lg:flex-row lg:items-center"
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 border-2 border-border-strong bg-secondary px-2.5 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 border-2 border-border-strong bg-secondary px-3 py-1 font-headline text-xs font-bold tracking-[0.06em] text-on-secondary">
                 <Image
                   src="/icons/pixel/clock-7d.svg"
                   alt=""
@@ -275,7 +275,7 @@ export function HistoryClient() {
               </p>
             </div>
 
-            <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto">
+            <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
               <PixelSelect
                 id="history-mode-filter"
                 ariaLabel="Filter mode sesi riwayat"
@@ -339,7 +339,7 @@ export function HistoryClient() {
                           type="button"
                           aria-current={isCurrent ? "page" : undefined}
                           onClick={() => setPage(num)}
-                          className="relative inline-flex h-9 min-w-[36px] cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
+                          className="relative inline-flex h-11 min-w-11 cursor-pointer items-center justify-center border-2 border-border-strong bg-surface font-mono text-xs font-semibold text-on-surface"
                         >
                           {isCurrent ? (
                             <motion.span
@@ -360,7 +360,7 @@ export function HistoryClient() {
                       type="button"
                       disabled={page <= 1}
                       onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                      className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
+                      className="btn-arcade min-h-11 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
                     >
                       ← Prev
                     </button>
@@ -370,7 +370,7 @@ export function HistoryClient() {
                       onClick={() =>
                         setPage((prev) => Math.min(totalPages, prev + 1))
                       }
-                      className="btn-arcade min-h-[44px] bg-surface-elevated px-3 py-1.5 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
+                      className="btn-arcade min-h-11 bg-surface-elevated px-3 py-2 font-headline text-xs font-bold tracking-[0.06em] text-on-surface disabled:opacity-40"
                     >
                       Next →
                     </button>
@@ -391,7 +391,7 @@ export function HistoryClient() {
         }}
       >
         {pendingDelete ? (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-6">
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border-strong bg-error-container">
                 <Image
@@ -428,7 +428,7 @@ export function HistoryClient() {
               </div>
             </div>
 
-            <div className="flex flex-col-reverse gap-2.5 border-t-2 border-dashed border-border-subtle pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-3 border-t-2 border-dashed border-border-subtle pt-4 sm:flex-row sm:justify-end">
               <PixelButton
                 variant="secondary"
                 size="sm"

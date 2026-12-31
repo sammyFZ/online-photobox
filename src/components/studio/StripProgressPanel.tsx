@@ -47,22 +47,23 @@ export function StripProgressPanel({
 
   return (
     <PixelWindow
-      title="STRIP_KAMU.EXE"
+      title="STRIP_KAMU"
+      chrome="panel"
       liveLed={isCapturing}
       rightSlot={
-        <span className="border-2 border-border-strong bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-on-secondary">
+        <span className="border-2 border-border-strong bg-secondary px-2 py-1 font-mono text-xs font-bold text-on-secondary">
           {capturedCount}/{totalPoses}
         </span>
       }
-      bodyClassName="bg-surface-elevated p-4 sm:p-5"
+      bodyClassName="bg-surface-elevated p-4 sm:p-6"
       footerSlot={
-        <div className="flex items-start gap-2.5 bg-surface-tinted px-4 py-3 text-xs leading-relaxed text-on-surface-muted">
+        <div className="flex items-start gap-3 bg-surface-tinted px-4 py-3 text-xs leading-relaxed text-on-surface-muted">
           <Image
             src="/icons/pixel/spark-star.svg"
             alt=""
             width={16}
             height={16}
-            className="mt-0.5 h-4 w-4 shrink-0"
+            className="mt-1 h-4 w-4 shrink-0"
           />
           <p>
             Setiap klik tombol foto merekam{" "}
@@ -79,11 +80,11 @@ export function StripProgressPanel({
             <p className="font-headline text-xs font-bold tracking-[0.06em] text-on-surface">
               {frameMeta.name.toUpperCase()}
             </p>
-            <p className="font-mono text-[11px] text-on-surface-muted">
+            <p className="font-mono text-xs text-on-surface-muted">
               Grid {gridCols}×{gridRows} • {totalPoses} Pose
             </p>
           </div>
-          <span className="border-2 border-border-strong bg-surface px-2 py-1 font-headline text-[10px] font-bold tracking-[0.06em] text-primary">
+          <span className="border-2 border-border-strong bg-surface px-2 py-1 font-headline text-xs font-bold tracking-[0.06em] text-primary">
             {allCaptured ? "SIAP EDIT" : isCapturing ? "MEREKAM" : "MENUNGGU"}
           </span>
         </div>
@@ -134,7 +135,7 @@ export function StripProgressPanel({
                         className="h-full w-full bg-surface-tinted object-cover"
                       />
                       <span
-                        className={`absolute top-1 left-1 inline-flex items-center gap-1 border border-border-strong px-1 py-0.5 font-mono text-[9px] font-bold ${
+                        className={`absolute top-1 left-1 inline-flex items-center gap-1 border border-border-strong px-1 py-1 font-mono text-xs font-bold ${
                           isLocked
                             ? "bg-surface-elevated text-on-surface-muted"
                             : "bg-tertiary-container text-on-surface"
@@ -172,9 +173,9 @@ export function StripProgressPanel({
                       ) : null}
                     </motion.div>
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1.5 text-center">
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center">
                       <span
-                        className={`font-headline text-[11px] font-bold tracking-[0.06em] ${
+                        className={`font-headline text-xs font-bold tracking-[0.06em] ${
                           isCurrentSlot
                             ? "text-primary"
                             : "text-on-surface-muted"
@@ -183,7 +184,7 @@ export function StripProgressPanel({
                         POSE {index + 1}
                       </span>
                       {isCurrentSlot ? (
-                        <span className="border border-border-strong bg-secondary px-1.5 py-0.5 font-mono text-[9px] font-bold text-on-secondary">
+                        <span className="border border-border-strong bg-secondary px-2 py-1 font-mono text-xs font-bold text-on-secondary">
                           {isCapturing ? "AKTIF" : "BERIKUTNYA"}
                         </span>
                       ) : null}
@@ -199,12 +200,12 @@ export function StripProgressPanel({
               backgroundColor: frameMeta.footerBg,
               color: frameMeta.footerTextColor,
             }}
-            className="mt-2.5 flex items-center justify-between gap-2 border-2 border-border-strong px-2.5 py-1.5"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 border-2 border-border-strong px-3 py-2"
           >
-            <span className="truncate font-headline text-[10px] font-bold tracking-[0.06em]">
+            <span className="font-headline text-xs font-bold tracking-[0.04em] break-words">
               {modeLabel}
             </span>
-            <span className="shrink-0 font-mono text-[10px] font-bold">
+            <span className="shrink-0 font-mono text-xs font-bold">
               {gridCols}×{gridRows}
             </span>
           </div>
@@ -213,10 +214,10 @@ export function StripProgressPanel({
         {/* Status Selesai (tanpa tombol CTA kembar — tombol utama ada di bawah kamera) */}
         {allCaptured ? (
           <div className="space-y-2">
-            <div className="border-2 border-border-strong bg-tertiary-container px-3 py-2.5 text-center font-headline text-[11px] font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm">
+            <div className="border-2 border-border-strong bg-tertiary-container px-3 py-3 text-center font-headline text-xs font-bold tracking-[0.05em] text-on-surface shadow-pixel-sm">
               ✓ SEMUA {totalPoses} POSE LENGKAP!
             </div>
-            <p className="text-center font-mono text-[11px] text-on-surface-muted">
+            <p className="text-center font-mono text-xs text-on-surface-muted">
               {retakeablePoseIndex !== null && !isCapturing ? (
                 <>
                   Masih bisa ulangi <strong>Pose #{retakeablePoseIndex + 1}</strong>,
@@ -238,7 +239,7 @@ export function StripProgressPanel({
             </p>
           </div>
         ) : retakeablePoseIndex !== null ? (
-          <p className="text-center font-mono text-[11px] text-on-surface-muted">
+          <p className="text-center font-mono text-xs text-on-surface-muted">
             Pose #{retakeablePoseIndex + 1} bisa diulang. Klik{" "}
             <strong>Lanjut Pose</strong> untuk mengunci &amp; lanjut ke frame
             berikutnya.
